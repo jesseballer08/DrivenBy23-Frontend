@@ -4,6 +4,7 @@ import App from './ui/App.vue';
 import { createSetup } from './scene/setup.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
+import { addLights } from './scene/lights.js';
 
 createApp(App).mount('#app');
 
@@ -13,7 +14,10 @@ const { scene, camera, renderer, controls } = createSetup(container);
 
 scene.add(createCourt());
 scene.add(createStands());
-camera.position.set(0, 40, 60);
+addLights(scene);
+camera.position.set(18, 22, 31);
+controls.target.set(0, 4, 0);
+controls.update();
 
 // Animatielus: wordt elke frame opnieuw uitgevoerd (ongeveer 60 keer per seconde)
 renderer.setAnimationLoop(() => {

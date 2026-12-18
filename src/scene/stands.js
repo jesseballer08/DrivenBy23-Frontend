@@ -7,15 +7,15 @@ const ROW_HEIGHT = 0.75;
 const ROW_DEPTH = 1.5;
 const COURT_CLEARANCE = 2.5;
 const CORNER_SEAM = 0.002;
-const BOTTOM_MATERIAL = new THREE.MeshBasicMaterial({ color: 0x171717 });
+const BOTTOM_MATERIAL = new THREE.MeshStandardMaterial({ color: 0x171717 });
 const ROW_MATERIALS = [
   [0x202020, 0x343434],
   [0x222222, 0x383838],
   [0x1e1e1e, 0x363636],
   [0x212121, 0x3a3a3a],
 ].map(([sideColor, topColor]) => {
-  const sideMaterial = new THREE.MeshBasicMaterial({ color: sideColor });
-  const topMaterial = new THREE.MeshBasicMaterial({ color: topColor });
+  const sideMaterial = new THREE.MeshStandardMaterial({ color: sideColor });
+  const topMaterial = new THREE.MeshStandardMaterial({ color: topColor });
 
   return [
     sideMaterial,

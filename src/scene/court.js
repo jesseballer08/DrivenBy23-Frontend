@@ -12,11 +12,11 @@ export function createCourt() {
   const court = new THREE.Group();
   const floor = new THREE.Mesh(
     new THREE.BoxGeometry(COURT_LENGTH, FLOOR_HEIGHT, COURT_WIDTH),
-    new THREE.MeshBasicMaterial({ color: 0xc58a4a })
+    new THREE.MeshStandardMaterial({ color: 0xc58a4a })
   );
   court.add(floor);
 
-  const paintMaterial = new THREE.MeshBasicMaterial({ color: 0xb53131 });
+  const paintMaterial = new THREE.MeshStandardMaterial({ color: 0xb53131 });
   const paintDepth = 5.79;
   const paintWidth = 4.88;
   const halfLength = COURT_LENGTH / 2;
@@ -32,7 +32,7 @@ export function createCourt() {
     court.add(paint);
   }
 
-  const lineMaterial = new THREE.MeshBasicMaterial({ color: 0xffffff });
+  const lineMaterial = new THREE.MeshStandardMaterial({ color: 0xffffff });
   let markingCount = 0;
 
   function nextLineY() {
