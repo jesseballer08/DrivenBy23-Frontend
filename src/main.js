@@ -1,10 +1,14 @@
 import './style.css';
+import { createApp } from 'vue';
+import App from './ui/App.vue';
 import { createSetup } from './scene/setup.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 
-// Scene, camera, renderer en besturing aanmaken in <div id="app">
-const container = document.querySelector('#app');
+createApp(App).mount('#app');
+
+// Scene, camera, renderer en besturing aanmaken in <div id="scene">
+const container = document.querySelector('#scene');
 const { scene, camera, renderer, controls } = createSetup(container);
 
 scene.add(createCourt());
