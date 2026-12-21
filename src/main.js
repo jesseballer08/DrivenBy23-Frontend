@@ -7,6 +7,7 @@ import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { createBanners } from './scene/banners.js';
 import { setupBannerInteraction } from './scene/interaction.js';
+import { createScreens } from './scene/screens.js';
 import { addLights } from './scene/lights.js';
 
 createApp(App).mount('#app');
@@ -30,6 +31,9 @@ addArena();
 const banners = createBanners();
 scene.add(banners);
 setupBannerInteraction({ camera, renderer, banners });
+
+// De twee schermen in de arena: links jaartal en titel, rechts de stat
+scene.add(createScreens());
 
 addLights(scene);
 camera.fov = 65;
