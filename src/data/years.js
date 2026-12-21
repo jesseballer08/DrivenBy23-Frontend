@@ -1,6 +1,7 @@
 // Alle inhoud van de zes kampioensjaren op één plek.
-// Elke banner, jaarknop en het jumbotronscherm halen hun tekst hier.
-// bannerTitle is de Engelse titel die op de kampioensbanner staat.
+// Elke banner en de schermen in de arena halen hun tekst hier.
+// bannerTitle = Engelse titel (banner + scherm links)
+// stat.labelEn = Engelse uitleg bij de stat (scherm rechts)
 export const years = [
   {
     year: 1991,
@@ -10,6 +11,7 @@ export const years = [
     stat: {
       value: 11.4,
       label: 'assists per wedstrijd in de finales',
+      labelEn: 'Assists per game in the Finals',
     },
   },
   {
@@ -20,6 +22,7 @@ export const years = [
     stat: {
       value: 6,
       label: 'driepunters in de eerste helft van wedstrijd 1',
+      labelEn: 'Threes in the first half of Game 1',
     },
   },
   {
@@ -30,6 +33,7 @@ export const years = [
     stat: {
       value: 41,
       label: 'punten per wedstrijd in de finales',
+      labelEn: 'Points per game in the Finals',
     },
   },
   {
@@ -40,6 +44,7 @@ export const years = [
     stat: {
       value: 72,
       label: 'zeges in het reguliere seizoen',
+      labelEn: 'Regular season wins',
     },
   },
   {
@@ -50,6 +55,7 @@ export const years = [
     stat: {
       value: 38,
       label: 'punten in één wedstrijd',
+      labelEn: 'Points in one game',
     },
   },
   {
@@ -60,6 +66,7 @@ export const years = [
     stat: {
       value: 5.2,
       label: 'seconden op de klok',
+      labelEn: 'Seconds left on the clock',
     },
   },
 ];

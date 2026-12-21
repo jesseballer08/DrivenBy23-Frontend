@@ -4,10 +4,10 @@ import { selectedYear } from '../state/selection.js';
 
 <template>
   <!-- Korte uitleg zolang er nog geen jaar gekozen is.
-       De inhoud van een jaar komt later op de schermen in de arena (#17). -->
+       De inhoud van een jaar verschijnt op de schermen in de arena (#17). -->
   <Transition name="fade">
     <p v-if="selectedYear === null" class="hint">
-      Klik op een kampioensbanner om een jaar te openen
+      CLICK A CHAMPIONSHIP BANNER TO OPEN A YEAR
     </p>
   </Transition>
 </template>
@@ -23,6 +23,8 @@ import { selectedYear } from '../state/selection.js';
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
   font-family: Arial, sans-serif;
+  font-weight: bold;
+  letter-spacing: 0.05em;
   white-space: nowrap;
 }
 
