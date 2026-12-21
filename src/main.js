@@ -24,8 +24,10 @@ async function addArena() {
 
 addArena();
 addLights(scene);
-camera.position.set(-11, 12, 5);
-controls.target.set(0, 2, 0);
+camera.fov = 65;
+camera.updateProjectionMatrix();
+camera.position.set(-18, 15, 0);
+controls.target.set(0, 7.5, 0);
 controls.update();
 
 // Animatielus: wordt elke frame opnieuw uitgevoerd (ongeveer 60 keer per seconde)
