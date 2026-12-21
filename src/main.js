@@ -3,6 +3,13 @@ import { createApp } from 'vue';
 import App from './ui/App.vue';
 import { createSetup } from './scene/setup.js';
 import { loadArena } from './scene/arena.js';
+import {
+  applyBullsColors,
+  createCourtText,
+  createCenterNumber,
+  createMirroredLights,
+  createRoof,
+} from './scene/bullsStyle.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { createBanners } from './scene/banners.js';
@@ -18,7 +25,15 @@ const { scene, camera, renderer, controls } = createSetup(container);
 
 async function addArena() {
   try {
-    scene.add(await loadArena());
+    const arena = await loadArena();
+    applyBullsColors(arena); // de arena in de kleuren van de Chicago Bulls
+    scene.add(
+      arena,
+      createMirroredLights(arena), // lampenrekken ook aan de andere kant
+      createCourtText(),
+      createCenterNumber(),
+      createRoof()
+    );
   } catch (error) {
     console.error('Could not load the arena model; using the original scene.', error);
     scene.add(createCourt(), createStands());
