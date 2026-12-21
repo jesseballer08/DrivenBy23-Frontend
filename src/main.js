@@ -5,6 +5,7 @@ import { createSetup } from './scene/setup.js';
 import { loadArena } from './scene/arena.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
+import { createBanners } from './scene/banners.js';
 import { addLights } from './scene/lights.js';
 import { years } from './data/years.js';
 
@@ -27,6 +28,7 @@ async function addArena() {
 }
 
 addArena();
+scene.add(createBanners());
 addLights(scene);
 camera.fov = 65;
 camera.updateProjectionMatrix();
