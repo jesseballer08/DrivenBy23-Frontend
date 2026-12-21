@@ -39,3 +39,13 @@ Open daarna http://localhost:5173 in je browser.
 
 - [Three.js](https://threejs.org) voor de 3D-scène
 - [Vite](https://vite.dev) als ontwikkelserver
+
+## 3D Asset Credits
+
+### Lowpoly Basketball Stadium
+
+- Creator: Awbmegames
+- Source: https://sketchfab.com/3d-models/lowpoly-basketball-stadium-1f2c5252ba1347258487e20a7bcebedb
+- License: CC BY 4.0
+- License URL: https://creativecommons.org/licenses/by/4.0/
+- Modifications: Original GLB file included without modifications.
