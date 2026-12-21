@@ -2,6 +2,7 @@ import './style.css';
 import { createApp } from 'vue';
 import App from './ui/App.vue';
 import { createSetup } from './scene/setup.js';
+import { loadArena } from './scene/arena.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { addLights } from './scene/lights.js';
@@ -12,11 +13,19 @@ createApp(App).mount('#app');
 const container = document.querySelector('#scene');
 const { scene, camera, renderer, controls } = createSetup(container);
 
-scene.add(createCourt());
-scene.add(createStands());
+async function addArena() {
+  try {
+    scene.add(await loadArena());
+  } catch (error) {
+    console.error('Could not load the arena model; using the original scene.', error);
+    scene.add(createCourt(), createStands());
+  }
+}
+
+addArena();
 addLights(scene);
-camera.position.set(18, 22, 31);
-controls.target.set(0, 4, 0);
+camera.position.set(-11, 12, 5);
+controls.target.set(0, 2, 0);
 controls.update();
 
 // Animatielus: wordt elke frame opnieuw uitgevoerd (ongeveer 60 keer per seconde)
