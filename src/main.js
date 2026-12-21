@@ -5,6 +5,10 @@ import { createSetup } from './scene/setup.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { addLights } from './scene/lights.js';
+import { years } from './data/years.js';
+
+// Tijdelijke test: toont de inhoud van alle kampioensjaren in de console
+console.log(years);
 
 createApp(App).mount('#app');
 
