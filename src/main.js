@@ -6,11 +6,8 @@ import { loadArena } from './scene/arena.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { createBanners } from './scene/banners.js';
+import { setupBannerInteraction } from './scene/interaction.js';
 import { addLights } from './scene/lights.js';
-import { years } from './data/years.js';
-
-// Tijdelijke test: toont de inhoud van alle kampioensjaren in de console
-console.log(years);
 
 createApp(App).mount('#app');
 
@@ -28,7 +25,12 @@ async function addArena() {
 }
 
 addArena();
-scene.add(createBanners());
+
+// De zes kampioensbanners, klikbaar gemaakt met een Raycaster
+const banners = createBanners();
+scene.add(banners);
+setupBannerInteraction({ camera, renderer, banners });
+
 addLights(scene);
 camera.fov = 65;
 camera.updateProjectionMatrix();
