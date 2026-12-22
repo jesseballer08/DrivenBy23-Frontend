@@ -8,7 +8,8 @@ import {
   voltooiUitdaging,
 } from '../state/selection.js';
 import { muisVast, richtpuntActief } from '../state/movement.js';
-import { loadBasketballModel } from './introBasketball.js';
+import { maakBal } from './courtTargets.js';
+import { maakSpeler } from './player.js';
 
 // De opdracht van 1991 (#34): "Who's open?"
 // In wedstrijd 5 van de finale vroeg coach Phil Jackson aan Jordan wie er vrij stond: John Paxson.
@@ -28,168 +29,46 @@ const PLOEGMAATS = [
 ];
 
 const VLOER_Y = 0.15; // hoogte van de vloer
-const RING_STRAAL = 0.7; // ring onder de voeten van een speler
 const HANDEN = new THREE.Vector3(0, 2.2, 0.5); // waar de bal zit als de armen omhoog zijn (t.o.v. de speler)
 const ARMEN_OMHOOG = -2.4; // draaihoek van de armen als een speler de bal vraagt
 const ARM_SNELHEID = 10; // hoe snel de armen omhoog en omlaag gaan
 const SPRONG_DUUR = 450; // sprongetje bij het vangen (ms)
 const SPRONG_HOOGTE = 0.3;
 const NEE_DUUR = 700; // zo lang schudt een gedekte speler "nee" (ms)
-const MELDING_DUUR = 1800; // zo lang blijft "HE'S COVERED!" in beeld (ms)
+const MELDING_DUUR = 1800; // zo lang blijft "HE'S INSIDE THE ARC!" in beeld (ms)
 const PASS_DUUR = 700; // zo lang vliegt de bal (ms)
 const BOOG = 1.2; // zo hoog gaat de bal extra omhoog in het midden van de pass
 const NA_DE_PASS = 900; // even laten zien, daarna verschijnt de stat (ms)
-const BAL_GROOTTE = 0.24; // doorsnede van de bal in meter
 
 const ROOD = 0xce1141;
 const WIT = 0xffffff;
 const GRIJS = 0x777777;
-const HUID = 0x3a3a3a; // gestileerde "etalagepop"-kleur, zodat het geen echte persoon voorstelt
 const MIDDEN = new THREE.Vector2(0, 0); // het richtpunt staat in het midden van het scherm
-
-// Maakt een texture met een wit rugnummer met zwarte rand (doorzichtige achtergrond)
-function maakNummerTexture(nummer) {
-  const canvas = document.createElement('canvas');
-  canvas.width = 256;
-  canvas.height = 256;
-  const ctx = canvas.getContext('2d');
-  ctx.font = 'bold 170px Arial, sans-serif';
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineWidth = 14;
-  ctx.strokeStyle = '#000000';
-  ctx.strokeText(nummer, 128, 140);
-  ctx.fillStyle = '#ffffff';
-  ctx.fillText(nummer, 128, 140);
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
-
-// Maakt één gestileerde speler uit eenvoudige vormen
-function maakSpeler(index, { x, z, nummer }) {
-  const speler = new THREE.Group();
-  speler.position.set(x, VLOER_Y, z);
-
-  // Alles wat mee springt en "nee" schudt, zit in "lichaam"; de ring blijft op de vloer
-  const lichaam = new THREE.Group();
-  speler.add(lichaam);
-
-  const shirt = new THREE.MeshStandardMaterial({ color: ROOD, roughness: 0.7 });
-  const huid = new THREE.MeshStandardMaterial({ color: HUID, roughness: 0.8 });
-  const wit = new THREE.MeshStandardMaterial({ color: WIT, roughness: 0.6 });
-
-  // Schoenen en benen
-  for (const kant of [-1, 1]) {
-    const schoen = new THREE.Mesh(new THREE.BoxGeometry(0.13, 0.09, 0.28), wit);
-    schoen.position.set(kant * 0.13, 0.045, 0.04);
-    const been = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.07, 0.8, 12), huid);
-    been.position.set(kant * 0.13, 0.49, 0);
-    lichaam.add(schoen, been);
-  }
-
-  // Broek, shirt, nek en hoofd
-  const broek = new THREE.Mesh(new THREE.CylinderGeometry(0.27, 0.29, 0.38, 16), shirt);
-  broek.position.y = 0.97;
-  const romp = new THREE.Mesh(new THREE.CylinderGeometry(0.29, 0.25, 0.62, 16), shirt);
-  romp.position.y = 1.45;
-  const nek = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.07, 0.14, 10), huid);
-  nek.position.y = 1.82;
-  const hoofd = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), huid);
-  hoofd.position.y = 1.97;
-  lichaam.add(broek, romp, nek, hoofd);
-
-  // Rugnummer voor en achter op het shirt
-  const nummerMateriaal = new THREE.MeshBasicMaterial({
-    map: maakNummerTexture(nummer),
-    transparent: true,
-    alphaTest: 0.1,
-  });
-  const voorkant = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.3), nummerMateriaal);
-  voorkant.position.set(0, 1.47, 0.275);
-  const achterkant = voorkant.clone();
-  achterkant.position.z = -0.275;
-  achterkant.rotation.y = Math.PI;
-  lichaam.add(voorkant, achterkant);
-
-  // Armen: ze draaien rond de schouder, zodat ze omhoog kunnen
-  const armen = [];
-  for (const kant of [-1, 1]) {
-    const schouder = new THREE.Group();
-    schouder.position.set(kant * 0.36, 1.7, 0);
-    schouder.rotation.z = kant * 0.12; // een beetje van het lichaam af
-
-    const arm = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.055, 0.68, 10), huid);
-    arm.position.y = -0.34; // hangt onder de schouder
-    const mouw = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.08, 0.18, 10), shirt);
-    mouw.position.y = -0.07;
-
-    schouder.add(arm, mouw);
-    lichaam.add(schouder);
-    armen.push(schouder);
-  }
-
-  // Lichtende ring onder de voeten
-  const ring = new THREE.Mesh(
-    new THREE.RingGeometry(RING_STRAAL * 0.8, RING_STRAAL, 48),
-    new THREE.MeshBasicMaterial({
-      color: ROOD,
-      transparent: true,
-      opacity: 0.8,
-      depthWrite: false,
-      side: THREE.DoubleSide,
-    })
-  );
-  ring.rotation.x = -Math.PI / 2; // plat op de vloer
-  ring.position.y = 0.02;
-  speler.add(ring);
-
-  // Elk deel weet bij welke speler het hoort (handig voor de Raycaster)
-  speler.traverse((deel) => {
-    deel.userData.spelerIndex = index;
-  });
-  speler.userData.lichaam = lichaam;
-  speler.userData.armen = armen;
-  speler.userData.ring = ring;
-  speler.userData.armHoek = 0;
-
-  return speler;
-}
 
 export function setupPassChallenge({ scene, camera, renderer }) {
   const canvas = renderer.domElement;
   const raycaster = new THREE.Raycaster();
 
-  // De drie spelers, standaard verborgen
+  // De drie spelers (uit player.js), standaard verborgen
   const groep = new THREE.Group();
   groep.name = 'uitdaging-1991';
   groep.visible = false;
-  const spelers = PLOEGMAATS.map((ploegmaat, index) => maakSpeler(index, ploegmaat));
+  const spelers = PLOEGMAATS.map((ploegmaat, index) => {
+    const speler = maakSpeler({ nummer: ploegmaat.nummer, shirtKleur: ROOD });
+    speler.position.set(ploegmaat.x, VLOER_Y, ploegmaat.z);
+    // Elk deel weet bij welke speler het hoort (handig voor de Raycaster)
+    speler.traverse((deel) => {
+      deel.userData.spelerIndex = index;
+    });
+    return speler;
+  });
   groep.add(...spelers);
   scene.add(groep);
 
-  // De bal: het basketbalmodel van het startscherm (#46), veel kleiner gemaakt
-  const bal = new THREE.Group();
+  // De bal (uit courtTargets.js)
+  const bal = maakBal();
   bal.name = 'pass-bal';
-  bal.visible = false;
   scene.add(bal);
-
-  loadBasketballModel()
-    .then((model) => {
-      const verkleind = new THREE.Group();
-      verkleind.scale.setScalar(BAL_GROOTTE / 2); // het model is 2 eenheden groot
-      verkleind.add(model);
-      bal.add(verkleind);
-    })
-    .catch(() => {
-      // Lukt het laden niet, dan een simpele oranje bol
-      const bol = new THREE.Mesh(
-        new THREE.SphereGeometry(BAL_GROOTTE / 2, 24, 16),
-        new THREE.MeshStandardMaterial({ color: 0xe2701f })
-      );
-      bal.add(bol);
-    });
 
   let actief = false; // loopt de opdracht van 1991?
   let passBezig = false; // vliegt de bal of is hij net gevangen?
