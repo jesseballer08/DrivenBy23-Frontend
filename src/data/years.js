@@ -6,7 +6,7 @@
 // uitdaging = (optioneel, #34) eerst een opdracht doen voor de stat verschijnt
 //   schermTitel + schermTekst = wat er op het rechterscherm staat tijdens de opdracht
 //   hint = uitleg onderaan in beeld
-//   fout = korte melding onderaan bij een verkeerde keuze (of als de tijd op is)
+//   fout = korte melding onderaan bij een verkeerde keuze, een mis of als de tijd op is
 //   doel = (optioneel) hoeveel er moet lukken; het scherm toont dan de voortgang
 //   weergave = (optioneel) 'balk' voor een balk (met klok als de opdracht er een heeft); anders bolletjes
 //   klaarTitel + klaarTekst = (optioneel) op het scherm zodra het doel bereikt is
@@ -102,6 +102,16 @@ export const years = [
       value: 38,
       label: 'punten in één wedstrijd',
       labelEn: 'Points in one game',
+    },
+    uitdaging: {
+      schermTitel: '38 POINTS',
+      schermTekst: 'PLAYING THROUGH THE FLU',
+      hint: 'AIM AT THE RIM AND CLICK, THEN CLICK AGAIN IN THE GREEN',
+      fout: 'MISSED! CLICK WHEN THE MARKER IS IN THE GREEN',
+      doel: 38,
+      weergave: 'balk',
+      klaarTitel: 'THE FLU GAME',
+      klaarTekst: 'HE COULD BARELY STAND',
     },
   },
   {

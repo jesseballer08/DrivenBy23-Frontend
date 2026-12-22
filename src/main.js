@@ -21,6 +21,7 @@ import { setupPassChallenge } from './scene/passChallenge.js';
 import { setupShotChallenge } from './scene/shotChallenge.js';
 import { setupScoreChallenge } from './scene/scoreChallenge.js';
 import { setupHoldChallenge } from './scene/holdChallenge.js';
+import { setupFluChallenge } from './scene/fluChallenge.js';
 import { addLights } from './scene/lights.js';
 import { createLightControl } from './scene/lightControl.js';
 import { createFirstPersonControls } from './scene/firstPerson.js';
@@ -115,6 +116,7 @@ setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar Paxson
 setupShotChallenge({ scene, camera, renderer }); // 1992: zes driepunters
 setupScoreChallenge({ scene, camera, renderer }); // 1993: 41 punten tegen de klok
 setupHoldChallenge({ scene, camera, renderer, middenNummer, licht }); // 1996: 72 zeges
+const griep = setupFluChallenge({ scene, camera, renderer }); // 1997: ziek 38 punten scoren
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
@@ -139,7 +141,8 @@ renderer.setAnimationLoop((time) => {
   const delta = Math.min(klok.getDelta(), 0.1); // nooit een grote sprong, ook niet na een pauze
 
   if (experienceStarted.value) {
-    firstPerson.update(delta);
+    firstPerson.update(delta * griep.loopFactor()); // trager lopen als je ziek bent (1997)
+    griep.update(time); // het beeld zwaait als je ziek bent (1997)
     renderer.render(scene, camera);
   } else {
     introBasketball.render(renderer, time);
