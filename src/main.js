@@ -18,6 +18,7 @@ import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
 import { setupPassChallenge } from './scene/passChallenge.js';
+import { setupShotChallenge } from './scene/shotChallenge.js';
 import { addLights } from './scene/lights.js';
 import { createFirstPersonControls } from './scene/firstPerson.js';
 import {
@@ -106,7 +107,8 @@ const lichten = addLights(scene);
 setupPause({ camera, renderer, middenNummer, lichten });
 
 // Opdrachten voor de stats (#34). Na de banners, zodat hun richtpunt voorrang krijgt.
-setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar een ploegmaat
+setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar Paxson
+setupShotChallenge({ scene, camera, renderer }); // 1992: zes driepunters
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
