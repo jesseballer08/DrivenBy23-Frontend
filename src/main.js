@@ -6,10 +6,10 @@ import { loadArena } from './scene/arena.js';
 import {
   applyBullsColors,
   createCourtText,
-  createCenterNumber,
   createMirroredLights,
   createRoof,
 } from './scene/bullsStyle.js';
+import { createCenterNumber } from './scene/centerNumber.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { createBanners } from './scene/banners.js';
@@ -31,7 +31,6 @@ async function addArena() {
       arena,
       createMirroredLights(arena), // lampenrekken ook aan de andere kant
       createCourtText(),
-      createCenterNumber(),
       createRoof()
     );
   } catch (error) {
@@ -42,6 +41,10 @@ async function addArena() {
 
 addArena();
 
+// Rugnummer in de middencirkel (verandert tijdens de pauze van #33)
+const middenNummer = createCenterNumber();
+scene.add(middenNummer);
+
 // De zes kampioensbanners, klikbaar gemaakt met een Raycaster
 const banners = createBanners();
 scene.add(banners);
@@ -50,7 +53,9 @@ setupBannerInteraction({ camera, renderer, banners });
 // De twee schermen in de arena: links jaartal en titel, rechts de stat
 scene.add(createScreens());
 
-addLights(scene);
+// Lichten (bewaard, zodat de pauze van #33 ze kan dimmen)
+const lichten = addLights(scene);
+
 camera.fov = 65;
 camera.updateProjectionMatrix();
 camera.position.set(-18, 15, 0);
