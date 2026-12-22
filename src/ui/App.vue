@@ -1,17 +1,20 @@
 <script setup>
 import { selectedYear, statsOpen, openStats } from '../state/selection.js';
 import { years } from '../data/years.js';
+import { experienceStarted } from '../state/experience.js';
+import StartScreen from './StartScreen.vue';
 
 // Het eerste jaar: daar begint het verhaal
 const eersteJaar = years[0].year;
 </script>
 
 <template>
-  <!-- Onderaan staat altijd maar één ding:
-       - nog geen jaar gekozen: een korte uitleg
-       - jaar gekozen, stats nog dicht: de knop SEE THE STATS -->
-  <Transition name="fade" mode="out-in">
-    <p v-if="selectedYear === null" key="hint" class="onderaan hint">
+  <StartScreen v-if="!experienceStarted" />
+
+  <!-- Korte uitleg zolang er nog geen jaar gekozen is.
+       De inhoud van een jaar verschijnt op de schermen in de arena (#17). -->
+  <Transition name="fade">
+    <p v-if="selectedYear === null" class="hint">
       CLICK THE {{ eersteJaar }} BANNER TO BEGIN
     </p>
 
