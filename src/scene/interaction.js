@@ -3,9 +3,10 @@ import { watch } from 'vue';
 import { selectedYear, selectYear } from '../state/selection.js';
 import { unlockedYears, isUnlocked, unlockNextYear, pauzeFase } from '../state/progress.js';
 import { experienceStarted } from '../state/experience.js';
+import { muisVast, richtpuntActief } from '../state/movement.js';
 
 // Hoe fel een banner oplicht
-const GLOED_HOVER = 0.25; // muis erover
+const GLOED_HOVER = 0.25; // richtpunt erop
 const GLOED_GEKOZEN = 0.7; // aangeklikt
 const GLOED_NIEUW = 0.6; // even oplichten als een banner net vrijkomt
 
@@ -16,15 +17,13 @@ const HELDER_VRIJ = 1;
 // Hoe lang de fade-in van een nieuwe banner duurt (in milliseconden)
 const FADE_DUUR = 1200;
 
-// Beweegt de muis meer dan zoveel pixels tussen indrukken en loslaten,
-// dan was het slepen (camera draaien) en geen klik
-const MAX_SLEEP = 5;
+// Het midden van het scherm: daar staat het richtpunt (#49)
+const MIDDEN = new THREE.Vector2(0, 0);
 
 // Maakt de banners klikbaar met een Raycaster
 // camera + renderer: uit setup.js, banners: de groep uit createBanners()
 export function setupBannerInteraction({ camera, renderer, banners }) {
   const raycaster = new THREE.Raycaster();
-  const muis = new THREE.Vector2();
   const canvas = renderer.domElement;
 
   // Alleen de banners zelf (niet de kabels) kunnen oplichten
@@ -51,15 +50,10 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     return Boolean(jaar) && isUnlocked(jaar) && pauzeFase.value !== 'bezig';
   }
 
-  // Schiet een onzichtbare straal van de camera door de muis en kijkt welke banner hij raakt.
-  // Geeft het jaar van die banner terug, of null als er niets geraakt wordt.
-  function zoekJaar(event) {
-    const rect = canvas.getBoundingClientRect();
-    // Muispositie omrekenen naar -1 tot 1 (zo verwacht de Raycaster het)
-    muis.x = ((event.clientX - rect.left) / rect.width) * 2 - 1;
-    muis.y = -((event.clientY - rect.top) / rect.height) * 2 + 1;
-
-    raycaster.setFromCamera(muis, camera);
+  // Schiet een onzichtbare straal van de camera door het richtpunt (midden van het scherm)
+  // en kijkt welke banner hij raakt. Geeft het jaar terug, of null als er niets geraakt wordt.
+  function zoekJaar() {
+    raycaster.setFromCamera(MIDDEN, camera);
     const treffers = raycaster.intersectObjects(banners.children, false);
 
     // De eerste treffer is het dichtstbijzijnde object; banners én kabels hebben userData.year
@@ -81,6 +75,13 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
       const highlight = highlights.get(jaar) ?? 0;
       banner.material.emissiveIntensity = Math.max(gloed, highlight * GLOED_NIEUW);
     }
+  }
+
+  // Geen banner meer in het richtpunt
+  function wisHover() {
+    hoverJaar = null;
+    richtpuntActief.value = false;
+    updateGloed();
   }
 
   // Fade-in: de banner wordt in FADE_DUUR milliseconden helder en licht even op
@@ -109,40 +110,37 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     requestAnimationFrame(stap);
   }
 
-  // Hover: handje tonen en de banner zacht laten oplichten (alleen als hij klikbaar is)
-  canvas.addEventListener('pointermove', (event) => {
-    // Zolang het startscherm (#26) open is, reageert de arena niet
-    if (!experienceStarted.value) {
-      hoverJaar = null;
-      canvas.style.cursor = '';
-      updateGloed();
+  // Rondkijken: staat het richtpunt op een klikbare banner? Dan licht die zacht op
+  canvas.addEventListener('pointermove', () => {
+    // Startscherm (#26) nog open of muis niet vast: de arena reageert niet
+    if (!experienceStarted.value || !muisVast.value) {
+      if (hoverJaar !== null) wisHover();
       return;
     }
-    const jaar = zoekJaar(event);
+    const jaar = zoekJaar();
     hoverJaar = isKlikbaar(jaar) ? jaar : null;
-    canvas.style.cursor = hoverJaar ? 'pointer' : '';
+    richtpuntActief.value = hoverJaar !== null;
     updateGloed();
   });
 
-  // Klik: onthouden waar de muis werd ingedrukt...
-  let startX = 0;
-  let startY = 0;
-  canvas.addEventListener('pointerdown', (event) => {
-    startX = event.clientX;
-    startY = event.clientY;
-  });
+  // Klik: de banner in het richtpunt kiezen.
+  // Alleen als de muis vast zit; de klik die de muis vastzet, kiest nog niets.
+  canvas.addEventListener('pointerup', () => {
+    if (!experienceStarted.value || !muisVast.value) return;
 
-  // ...en bij loslaten alleen een jaar kiezen als er niet gesleept werd en de banner klikbaar is
-  canvas.addEventListener('pointerup', (event) => {
-    if (!experienceStarted.value) return; // startscherm nog open (#26)
-    const afstand = Math.hypot(event.clientX - startX, event.clientY - startY);
-    if (afstand > MAX_SLEEP) return;
-
-    const jaar = zoekJaar(event);
+    const jaar = zoekJaar();
     if (isKlikbaar(jaar)) {
       selectYear(jaar);
       unlockNextYear(jaar); // de volgende banner komt vrij
+      wisHover();
+      // Muis teruggeven, zodat de bezoeker op SEE THE STATS kan klikken
+      document.exitPointerLock();
     }
+  });
+
+  // Muis weer vrij (Esc of na een keuze): geen hover meer
+  watch(muisVast, (vast) => {
+    if (!vast) wisHover();
   });
 
   // Verandert het gekozen jaar (ook later vanuit Vue), dan past de gloed zich aan

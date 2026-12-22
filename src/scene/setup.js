@@ -1,8 +1,8 @@
 import * as THREE from 'three';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 
-// Maakt de scène, camera, renderer en camerabesturing aan.
+// Maakt de scène, camera en renderer aan.
 // container = het HTML-element waarin het canvas komt.
+// De besturing van de camera zit in firstPerson.js (#49).
 export function createSetup(container) {
   // Scene: de 3D-ruimte waarin alle objecten staan
   const scene = new THREE.Scene();
@@ -23,10 +23,6 @@ export function createSetup(container) {
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
   container.appendChild(renderer.domElement);
 
-  // OrbitControls: met de muis rond de scène draaien en zoomen (handig tijdens het bouwen)
-  const controls = new OrbitControls(camera, renderer.domElement);
-  controls.enableDamping = true;
-
   // Als het venster van grootte verandert, passen camera en renderer zich aan
   function onResize() {
     camera.aspect = window.innerWidth / window.innerHeight;
@@ -35,5 +31,5 @@ export function createSetup(container) {
   }
   window.addEventListener('resize', onResize);
 
-  return { scene, camera, renderer, controls };
+  return { scene, camera, renderer };
 }

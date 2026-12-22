@@ -1,6 +1,6 @@
 import './style.css';
 import * as THREE from 'three';
-import { createApp } from 'vue';
+import { createApp, watch } from 'vue';
 import App from './ui/App.vue';
 import { createSetup } from './scene/setup.js';
 import { loadArena } from './scene/arena.js';
@@ -18,6 +18,7 @@ import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
 import { addLights } from './scene/lights.js';
+import { createFirstPersonControls } from './scene/firstPerson.js';
 import {
   arenaLoadStatus,
   arenaLoadError,
@@ -25,16 +26,17 @@ import {
   experienceStarted,
   introFading,
 } from './state/experience.js';
-import { watch } from 'vue';
 import { createIntroBasketball } from './scene/introBasketball.js';
 
 createApp(App).mount('#app');
 
-// Scene, camera, renderer en besturing aanmaken in <div id="scene">
+// Scene, camera en renderer aanmaken in <div id="scene">
 const container = document.querySelector('#scene');
-const { scene, camera, renderer, controls } = createSetup(container);
-controls.enabled = false;
+const { scene, camera, renderer } = createSetup(container);
 const introBasketball = createIntroBasketball();
+
+// First person: slepen om te kijken, pijltjestoetsen om te lopen (#49)
+const firstPerson = createFirstPersonControls({ camera, domElement: renderer.domElement });
 
 let fallbackGroup = null;
 let loadedArena = null;
@@ -104,14 +106,11 @@ setupPause({ camera, renderer, middenNummer, lichten });
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
-camera.position.set(-18, 15, 0);
-controls.target.set(0, 7.5, 0);
-controls.update();
 
 watch(experienceStarted, (started) => {
-  controls.enabled = started;
   renderer.domElement.classList.toggle('is-arena-active', started);
   if (started) {
+    firstPerson.start(); // de bezoeker staat nu op het veld
     introBasketball.dispose();
   }
 });
@@ -120,10 +119,15 @@ watch(introFading, (isFading) => {
   renderer.domElement.classList.toggle('is-intro-fading', isFading);
 });
 
+// Klok om te meten hoeveel tijd er tussen twee frames zit (voor een gelijke loopsnelheid)
+const klok = new THREE.Clock();
+
 // Animatielus: wordt elke frame opnieuw uitgevoerd (ongeveer 60 keer per seconde)
 renderer.setAnimationLoop((time) => {
+  const delta = Math.min(klok.getDelta(), 0.1); // nooit een grote sprong, ook niet na een pauze
+
   if (experienceStarted.value) {
-    controls.update();
+    firstPerson.update(delta);
     renderer.render(scene, camera);
   } else {
     introBasketball.render(renderer, time);

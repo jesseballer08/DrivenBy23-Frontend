@@ -1,6 +1,7 @@
 <script setup>
 import { selectedYear, statsOpen, openStats } from '../state/selection.js';
 import { pauzeFase, startPauze } from '../state/progress.js';
+import { heeftGelopen, muisVast, richtpuntActief } from '../state/movement.js';
 import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
 import { experienceStarted } from '../state/experience.js';
@@ -13,6 +14,26 @@ const eersteJaar = years[0].year;
 <template>
   <!-- Startscherm (#26): zichtbaar tot de bezoeker de arena betreedt -->
   <StartScreen v-if="!experienceStarted" />
+
+  <!-- Besturing (#49): uitleg bovenaan in het midden -->
+  <Transition name="fade" mode="out-in">
+    <!-- Muis nog niet vast: eerst in de arena klikken -->
+    <p v-if="experienceStarted && !muisVast" key="klik" class="besturing">
+      CLICK THE ARENA TO LOOK AROUND
+    </p>
+
+    <!-- Muis vast, maar nog niet gelopen -->
+    <p v-else-if="experienceStarted && !heeftGelopen" key="lopen" class="besturing">
+      MOVE THE MOUSE TO LOOK · ARROW KEYS TO WALK · ESC TO FREE THE MOUSE
+    </p>
+  </Transition>
+
+  <!-- Richtpunt in het midden zolang de muis vast zit; rood als je op iets klikbaars mikt -->
+  <div
+    v-if="experienceStarted && muisVast"
+    class="richtpunt"
+    :class="{ actief: richtpuntActief }"
+  ></div>
 
   <!-- Onderaan staat altijd maar één ding, afhankelijk van waar de bezoeker is.
        Pas zichtbaar als het startscherm weg is. -->
@@ -77,6 +98,46 @@ const eersteJaar = years[0].year;
   padding: 0.5rem 1rem;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
+}
+
+/* Uitleg over de besturing (#49), bovenaan in het midden */
+.besturing {
+  position: absolute;
+  z-index: 3;
+  top: 1.5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  margin: 0;
+  padding: 0.4rem 0.9rem;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.6);
+  color: #fff;
+  font-family: Arial, sans-serif;
+  font-size: 0.85rem;
+  font-weight: bold;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+}
+
+/* Richtpunt (#49): een klein wit rondje in het midden van het scherm */
+.richtpunt {
+  position: absolute;
+  z-index: 3;
+  top: 50%;
+  left: 50%;
+  width: 10px;
+  height: 10px;
+  margin: -5px 0 0 -5px;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  box-shadow: 0 0 4px rgba(0, 0, 0, 0.8);
+  transition: transform 0.15s ease, background 0.15s ease;
+}
+
+/* Op iets klikbaars: groter en Bulls-rood */
+.richtpunt.actief {
+  background: #ce1141;
+  transform: scale(1.6);
 }
 
 /* Knoppen in Bulls-rood. #app laat klikken door naar de 3D-scène, de knoppen zelf niet. */
