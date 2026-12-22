@@ -7,6 +7,8 @@
 //   schermTitel + schermTekst = wat er op het rechterscherm staat tijdens de opdracht
 //   hint = uitleg onderaan in beeld
 //   fout = korte melding onderaan bij een verkeerde keuze
+//   doel = (optioneel) hoeveel keer iets moet lukken; het scherm toont dan bolletjes
+//   klaarTitel + klaarTekst = (optioneel) op het scherm zodra het doel bereikt is
 export const years = [
   {
     year: 1991,
@@ -35,6 +37,15 @@ export const years = [
       value: 6,
       label: 'driepunters in de eerste helft van wedstrijd 1',
       labelEn: 'Threes in the first half of Game 1',
+    },
+    uitdaging: {
+      schermTitel: 'SIX THREES',
+      schermTekst: 'IN ONE HALF AGAINST PORTLAND',
+      hint: 'GET BEHIND THE THREE-POINT LINE, AIM AT THE RIM AND SHOOT',
+      fout: 'STEP BEHIND THE THREE-POINT LINE!',
+      doel: 6,
+      klaarTitel: 'THE SHRUG',
+      klaarTekst: "EVEN HE COULDN'T BELIEVE IT",
     },
   },
   {

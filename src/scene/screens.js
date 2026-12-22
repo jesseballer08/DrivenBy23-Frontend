@@ -2,7 +2,12 @@ import * as THREE from 'three';
 import { watch } from 'vue';
 import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
-import { selectedYear, statsOpen, uitdagingBezig } from '../state/selection.js';
+import {
+  selectedYear,
+  statsOpen,
+  uitdagingBezig,
+  uitdagingVoortgang,
+} from '../state/selection.js';
 import { pauzeFase } from '../state/progress.js';
 
 // Het middenstuk van elk scherm in de arena (opgemeten in het 3D-model)
@@ -150,6 +155,50 @@ function tekenTitel(scherm, titel, ondertitel, titelKleur) {
   scherm.texture.needsUpdate = true;
 }
 
+// Tekent een opdracht met een doel (#34): titel, een rij bolletjes en een korte tekst.
+// Gelukte pogingen kleuren rood. Doel bereikt: de klaarTitel verschijnt (bijvoorbeeld THE SHRUG).
+function tekenVoortgang(scherm, uitdaging, voortgang) {
+  if (voortgang >= uitdaging.doel && uitdaging.klaarTitel) {
+    tekenTitel(scherm, uitdaging.klaarTitel, uitdaging.klaarTekst, ROOD);
+    return;
+  }
+
+  const ctx = scherm.canvas.getContext('2d');
+  const { width, height } = scherm.canvas;
+  const maxBreedte = width - MARGE * 2;
+
+  maakLeeg(ctx, scherm.canvas);
+
+  // Titel bovenaan
+  ctx.fillStyle = WIT;
+  zetPassendeLetter(ctx, uitdaging.schermTitel, 120, 40, maxBreedte);
+  ctx.fillText(uitdaging.schermTitel, width / 2, height * 0.27);
+
+  // Een rij bolletjes in het midden
+  const straal = 26;
+  const tussen = 34;
+  const totaal = uitdaging.doel * straal * 2 + (uitdaging.doel - 1) * tussen;
+  let x = width / 2 - totaal / 2 + straal;
+
+  for (let i = 0; i < uitdaging.doel; i++) {
+    ctx.beginPath();
+    ctx.arc(x, height * 0.6, straal, 0, Math.PI * 2);
+    ctx.fillStyle = i < voortgang ? ROOD : ZWART;
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = WIT;
+    ctx.stroke();
+    x += straal * 2 + tussen;
+  }
+
+  // Korte tekst onderaan
+  ctx.fillStyle = GRIJS;
+  zetPassendeLetter(ctx, uitdaging.schermTekst, 56, 24, maxBreedte);
+  ctx.fillText(uitdaging.schermTekst, width / 2, height * 0.87);
+
+  scherm.texture.needsUpdate = true;
+}
+
 // Tekent meerdere korte regels onder elkaar (gebruikt voor de pauze)
 function tekenRegels(scherm, regels) {
   const ctx = scherm.canvas.getContext('2d');
@@ -293,9 +342,13 @@ export function createScreens() {
     const jaar = huidigJaar();
     tekenLinks(links, jaar);
 
-    // Tijdens de opdracht (#34): wat de bezoeker moet doen
+    // Tijdens de opdracht (#34): wat de bezoeker moet doen, met bolletjes als er een doel is
     if (uitdagingBezig.value && jaar?.uitdaging) {
-      tekenTitel(rechts, jaar.uitdaging.schermTitel, jaar.uitdaging.schermTekst, WIT);
+      if (jaar.uitdaging.doel) {
+        tekenVoortgang(rechts, jaar.uitdaging, uitdagingVoortgang.value);
+      } else {
+        tekenTitel(rechts, jaar.uitdaging.schermTitel, jaar.uitdaging.schermTekst, WIT);
+      }
       return;
     }
 
@@ -324,6 +377,9 @@ export function createScreens() {
   watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // stat verschijnt
   watch(uitdagingBezig, (bezig) => {
     if (bezig) tekenAlles(); // opdracht start; als ze lukt, zorgt statsOpen voor de fade-in
+  });
+  watch(uitdagingVoortgang, () => {
+    if (uitdagingBezig.value) tekenAlles(); // een bolletje kleurt rood
   });
   watch(pauzeFase, tekenAlles); // de pauze begint of eindigt
 

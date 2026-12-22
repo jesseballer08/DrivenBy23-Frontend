@@ -19,6 +19,9 @@ export const uitdagingBezig = ref(false);
 // Leeg = de gewone hint tonen.
 export const uitdagingMelding = ref('');
 
+// Hoe vaak het al gelukt is tijdens een opdracht met een doel (bijvoorbeeld 3 van de 6 driepunters)
+export const uitdagingVoortgang = ref(0);
+
 // Kiest een jaar, bijvoorbeeld na een klik op een banner
 export function selectYear(year) {
   // Een ander jaar: de stats gaan weer dicht, een lopende opdracht stopt en "I'M BACK." verdwijnt
@@ -26,6 +29,7 @@ export function selectYear(year) {
     statsOpen.value = false;
     uitdagingBezig.value = false;
     uitdagingMelding.value = '';
+    uitdagingVoortgang.value = 0;
     sluitPauzeAf();
   }
   selectedYear.value = year;
@@ -36,6 +40,8 @@ export function selectYear(year) {
 export function openStats() {
   const jaar = years.find((item) => item.year === selectedYear.value);
   if (jaar?.uitdaging) {
+    uitdagingMelding.value = '';
+    uitdagingVoortgang.value = 0;
     uitdagingBezig.value = true;
   } else {
     statsOpen.value = true;
@@ -46,5 +52,6 @@ export function openStats() {
 export function voltooiUitdaging() {
   uitdagingBezig.value = false;
   uitdagingMelding.value = '';
+  uitdagingVoortgang.value = 0;
   statsOpen.value = true;
 }
