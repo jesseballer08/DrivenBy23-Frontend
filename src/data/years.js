@@ -2,6 +2,11 @@
 // Elke banner en de schermen in de arena halen hun tekst hier.
 // bannerTitle = Engelse titel (banner + scherm links)
 // stat.labelEn = Engelse uitleg bij de stat (scherm rechts)
+// stat.icon = (optioneel) klein icoon naast het getal op het scherm
+// uitdaging = (optioneel, #34) eerst een opdracht doen voor de stat verschijnt
+//   schermTitel + schermTekst = wat er op het rechterscherm staat tijdens de opdracht
+//   hint = uitleg onderaan in beeld
+//   fout = korte melding onderaan bij een verkeerde keuze
 export const years = [
   {
     year: 1991,
@@ -12,6 +17,13 @@ export const years = [
       value: 11.4,
       label: 'assists per wedstrijd in de finales',
       labelEn: 'Assists per game in the Finals',
+      icon: 'bal',
+    },
+    uitdaging: {
+      schermTitel: 'WE NEED A THREE',
+      schermTekst: "WHO'S OPEN?",
+      hint: 'WE NEED A THREE-POINTER: PASS TO NO. 5 BEHIND THE LINE',
+      fout: "HE'S INSIDE THE ARC! PASS TO NO. 5",
     },
   },
   {
