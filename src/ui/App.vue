@@ -1,5 +1,12 @@
 <script setup>
-import { selectedYear, statsOpen, openStats } from '../state/selection.js';
+import { computed } from 'vue';
+import {
+  selectedYear,
+  statsOpen,
+  uitdagingBezig,
+  uitdagingMelding,
+  openStats,
+} from '../state/selection.js';
 import { pauzeFase, startPauze } from '../state/progress.js';
 import { heeftGelopen, muisVast, richtpuntActief } from '../state/movement.js';
 import { years } from '../data/years.js';
@@ -9,6 +16,11 @@ import StartScreen from './StartScreen.vue';
 
 // Het eerste jaar: daar begint het verhaal
 const eersteJaar = years[0].year;
+
+// De opdracht van het gekozen jaar (#34), of null als dat jaar er geen heeft
+const huidigeUitdaging = computed(
+  () => years.find((item) => item.year === selectedYear.value)?.uitdaging ?? null
+);
 </script>
 
 <template>
@@ -52,6 +64,11 @@ const eersteJaar = years[0].year;
       <!-- Net na de pauze -->
       <p v-else-if="pauzeFase === 'terug'" key="terug" class="onderaan hint">
         {{ pause.nextHint }}
+      </p>
+
+      <!-- Tijdens de opdracht van dit jaar (#34): de hint, of even een melding -->
+      <p v-else-if="uitdagingBezig && huidigeUitdaging" key="uitdaging" class="onderaan hint">
+        {{ uitdagingMelding || huidigeUitdaging.hint }}
       </p>
 
       <!-- Jaar gekozen, stats nog dicht -->
