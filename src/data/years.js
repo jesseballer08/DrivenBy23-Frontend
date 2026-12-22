@@ -6,9 +6,11 @@
 // uitdaging = (optioneel, #34) eerst een opdracht doen voor de stat verschijnt
 //   schermTitel + schermTekst = wat er op het rechterscherm staat tijdens de opdracht
 //   hint = uitleg onderaan in beeld
-//   fout = korte melding onderaan bij een verkeerde keuze
-//   doel = (optioneel) hoeveel keer iets moet lukken; het scherm toont dan bolletjes
+//   fout = korte melding onderaan bij een verkeerde keuze (of als de tijd op is)
+//   doel = (optioneel) hoeveel er moet lukken; het scherm toont dan de voortgang
+//   weergave = (optioneel) 'balk' voor een balk met klok; anders bolletjes
 //   klaarTitel + klaarTekst = (optioneel) op het scherm zodra het doel bereikt is
+//   tijdOpTitel + tijdOpTekst = (optioneel) op het scherm als de klok op 0:00 staat
 export const years = [
   {
     year: 1991,
@@ -57,6 +59,18 @@ export const years = [
       value: 41,
       label: 'punten per wedstrijd in de finales',
       labelEn: 'Points per game in the Finals',
+    },
+    uitdaging: {
+      schermTitel: '41 POINTS PER GAME',
+      schermTekst: 'AGAINST PHOENIX',
+      hint: 'SCORE 41 BEFORE THE CLOCK RUNS OUT: +2 INSIDE THE ARC, +3 BEHIND IT',
+      fout: "TIME'S UP! TRY AGAIN",
+      doel: 41,
+      weergave: 'balk',
+      klaarTitel: 'THREE-PEAT',
+      klaarTekst: 'THIRD TITLE IN A ROW',
+      tijdOpTitel: "TIME'S UP!",
+      tijdOpTekst: 'TRY AGAIN',
     },
   },
   {

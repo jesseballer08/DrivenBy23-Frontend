@@ -19,8 +19,18 @@ export const uitdagingBezig = ref(false);
 // Leeg = de gewone hint tonen.
 export const uitdagingMelding = ref('');
 
-// Hoe vaak het al gelukt is tijdens een opdracht met een doel (bijvoorbeeld 3 van de 6 driepunters)
+// Hoeveel er al gelukt is tijdens een opdracht met een doel (bijvoorbeeld 3 van de 6 driepunters)
 export const uitdagingVoortgang = ref(0);
+
+// Hoeveel seconden er nog op de klok staan (null = deze opdracht heeft geen klok)
+export const uitdagingKlok = ref(null);
+
+// Zet alles van een opdracht terug naar het begin
+function wisUitdaging() {
+  uitdagingMelding.value = '';
+  uitdagingVoortgang.value = 0;
+  uitdagingKlok.value = null;
+}
 
 // Kiest een jaar, bijvoorbeeld na een klik op een banner
 export function selectYear(year) {
@@ -28,8 +38,7 @@ export function selectYear(year) {
   if (year !== selectedYear.value) {
     statsOpen.value = false;
     uitdagingBezig.value = false;
-    uitdagingMelding.value = '';
-    uitdagingVoortgang.value = 0;
+    wisUitdaging();
     sluitPauzeAf();
   }
   selectedYear.value = year;
@@ -40,8 +49,7 @@ export function selectYear(year) {
 export function openStats() {
   const jaar = years.find((item) => item.year === selectedYear.value);
   if (jaar?.uitdaging) {
-    uitdagingMelding.value = '';
-    uitdagingVoortgang.value = 0;
+    wisUitdaging();
     uitdagingBezig.value = true;
   } else {
     statsOpen.value = true;
@@ -51,7 +59,6 @@ export function openStats() {
 // De opdracht is gelukt: nu verschijnt de stat
 export function voltooiUitdaging() {
   uitdagingBezig.value = false;
-  uitdagingMelding.value = '';
-  uitdagingVoortgang.value = 0;
+  wisUitdaging();
   statsOpen.value = true;
 }
