@@ -3,6 +3,8 @@ import { selectedYear, statsOpen, openStats } from '../state/selection.js';
 import { pauzeFase, startPauze } from '../state/progress.js';
 import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
+import { experienceStarted } from '../state/experience.js';
+import StartScreen from './StartScreen.vue';
 
 // Het eerste jaar: daar begint het verhaal
 const eersteJaar = years[0].year;

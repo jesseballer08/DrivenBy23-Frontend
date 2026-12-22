@@ -1,4 +1,5 @@
 import './style.css';
+import * as THREE from 'three';
 import { createApp } from 'vue';
 import App from './ui/App.vue';
 import { createSetup } from './scene/setup.js';
@@ -17,29 +18,62 @@ import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
 import { addLights } from './scene/lights.js';
+import { arenaLoadStatus, arenaLoadError, setArenaRetryHandler, experienceStarted } from './state/experience.js';
+import { watch } from 'vue';
 
 createApp(App).mount('#app');
 
 // Scene, camera, renderer en besturing aanmaken in <div id="scene">
 const container = document.querySelector('#scene');
 const { scene, camera, renderer, controls } = createSetup(container);
+controls.enabled = false;
+
+let fallbackGroup = null;
+let loadedArena = null;
+let loadedExtras = null;
 
 async function addArena() {
+  arenaLoadStatus.value = 'loading';
+  arenaLoadError.value = '';
+
   try {
     const arena = await loadArena();
+    if (fallbackGroup) {
+      scene.remove(fallbackGroup);
+      fallbackGroup = null;
+    }
+    if (loadedArena) {
+      scene.remove(loadedArena);
+    }
+    if (loadedExtras) {
+      scene.remove(loadedExtras);
+    }
     applyBullsColors(arena); // de arena in de kleuren van de Chicago Bulls
-    scene.add(
-      arena,
+    loadedArena = arena;
+    scene.add(arena);
+    loadedExtras = new THREE.Group();
+    loadedExtras.name = 'loaded-arena-extras';
+    loadedExtras.add(
       createMirroredLights(arena), // lampenrekken ook aan de andere kant
       createCourtText(),
       createRoof()
     );
+    scene.add(loadedExtras);
+    arenaLoadStatus.value = 'ready';
   } catch (error) {
     console.error('Could not load the arena model; using the original scene.', error);
-    scene.add(createCourt(), createStands());
+    arenaLoadError.value = 'De arena kon niet worden geladen. De reservearena wordt nu gebruikt.';
+    if (!fallbackGroup) {
+      fallbackGroup = new THREE.Group();
+      fallbackGroup.name = 'fallback-arena';
+      fallbackGroup.add(createCourt(), createStands());
+      scene.add(fallbackGroup);
+    }
+    arenaLoadStatus.value = 'fallback';
   }
 }
 
+setArenaRetryHandler(() => addArena());
 addArena();
 
 // Rugnummer in de middencirkel (verandert tijdens de pauze van #33)
@@ -65,6 +99,10 @@ camera.updateProjectionMatrix();
 camera.position.set(-18, 15, 0);
 controls.target.set(0, 7.5, 0);
 controls.update();
+
+watch(experienceStarted, (started) => {
+  controls.enabled = started;
+});
 
 // Animatielus: wordt elke frame opnieuw uitgevoerd (ongeveer 60 keer per seconde)
 renderer.setAnimationLoop(() => {

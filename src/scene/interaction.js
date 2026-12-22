@@ -110,6 +110,12 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
 
   // Hover: handje tonen en de banner zacht laten oplichten (alleen als hij klikbaar is)
   canvas.addEventListener('pointermove', (event) => {
+    if (!experienceStarted.value) {
+      hoverJaar = null;
+      canvas.style.cursor = '';
+      updateGloed();
+      return;
+    }
     const jaar = zoekJaar(event);
     hoverJaar = isKlikbaar(jaar) ? jaar : null;
     canvas.style.cursor = hoverJaar ? 'pointer' : '';
@@ -126,6 +132,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
 
   // ...en bij loslaten alleen een jaar kiezen als er niet gesleept werd en de banner klikbaar is
   canvas.addEventListener('pointerup', (event) => {
+    if (!experienceStarted.value) return;
     const afstand = Math.hypot(event.clientX - startX, event.clientY - startY);
     if (afstand > MAX_SLEEP) return;
 
