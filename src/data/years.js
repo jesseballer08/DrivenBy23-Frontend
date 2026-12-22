@@ -8,7 +8,7 @@
 //   hint = uitleg onderaan in beeld
 //   fout = korte melding onderaan bij een verkeerde keuze (of als de tijd op is)
 //   doel = (optioneel) hoeveel er moet lukken; het scherm toont dan de voortgang
-//   weergave = (optioneel) 'balk' voor een balk met klok; anders bolletjes
+//   weergave = (optioneel) 'balk' voor een balk (met klok als de opdracht er een heeft); anders bolletjes
 //   klaarTitel + klaarTekst = (optioneel) op het scherm zodra het doel bereikt is
 //   tijdOpTitel + tijdOpTekst = (optioneel) op het scherm als de klok op 0:00 staat
 export const years = [
@@ -82,6 +82,15 @@ export const years = [
       value: 72,
       label: 'zeges in het reguliere seizoen',
       labelEn: 'Regular season wins',
+    },
+    uitdaging: {
+      schermTitel: 'COUNT THE WINS',
+      schermTekst: 'HOLD ON',
+      hint: 'AIM AT THE 23 AND HOLD THE MOUSE BUTTON TO COUNT THE WINS',
+      doel: 72,
+      weergave: 'balk',
+      klaarTitel: '72-10',
+      klaarTekst: 'THE BEST RECORD EVER AT THE TIME',
     },
   },
   {
