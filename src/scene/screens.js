@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { watch } from 'vue';
 import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
-import { selectedYear, statsOpen } from '../state/selection.js';
+import { selectedYear, statsOpen, uitdagingBezig } from '../state/selection.js';
 import { pauzeFase } from '../state/progress.js';
 
 // Het middenstuk van elk scherm in de arena (opgemeten in het 3D-model)
@@ -31,6 +31,7 @@ const ROOD = '#ce1141';
 const WIT = '#ffffff';
 const GRIJS = '#cccccc';
 const ZWART = '#000000';
+const ORANJE = '#e2701f';
 
 // Maakt de tekst kleiner tot ze binnen maxBreedte past
 // (de tekst moet al in hoofdletters staan, want hoofdletters zijn breder)
@@ -45,6 +46,49 @@ function zetPassendeLetter(ctx, tekst, grootte, minimum, maxBreedte) {
 // Toont getallen op z'n Engels: 11.4 blijft 11.4
 function formatGetal(getal) {
   return getal.toLocaleString('en-US');
+}
+
+// Tekent een klein basketbal-icoon (#34): oranje bol met zwarte naden
+function tekenBal(ctx, x, y, straal) {
+  ctx.save();
+
+  // De oranje bol
+  ctx.beginPath();
+  ctx.arc(x, y, straal, 0, Math.PI * 2);
+  ctx.fillStyle = ORANJE;
+  ctx.fill();
+
+  // Alles wat we hierna tekenen, blijft binnen de bol
+  ctx.clip();
+  ctx.strokeStyle = ZWART;
+  ctx.lineWidth = straal * 0.09;
+
+  // Een rechte naad horizontaal en verticaal
+  ctx.beginPath();
+  ctx.moveTo(x - straal, y);
+  ctx.lineTo(x + straal, y);
+  ctx.moveTo(x, y - straal);
+  ctx.lineTo(x, y + straal);
+  ctx.stroke();
+
+  // Twee gebogen naden links en rechts
+  ctx.beginPath();
+  ctx.arc(x - straal * 1.55, y, straal * 1.15, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + straal * 1.55, y, straal * 1.15, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Rand rond de bol
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, straal, 0, Math.PI * 2);
+  ctx.strokeStyle = ZWART;
+  ctx.lineWidth = straal * 0.09;
+  ctx.stroke();
+  ctx.restore();
 }
 
 // Maakt een leeg scherm: een canvas, een texture en een vlak in de arena
@@ -85,7 +129,7 @@ function maakLeeg(ctx, canvas) {
   ctx.textBaseline = 'middle';
 }
 
-// Tekent een grote titel met een kleinere tekst eronder (gebruikt voor de pauze)
+// Tekent een grote titel met een kleinere tekst eronder (pauze en opdrachten)
 function tekenTitel(scherm, titel, ondertitel, titelKleur) {
   const ctx = scherm.canvas.getContext('2d');
   const { width, height } = scherm.canvas;
@@ -174,9 +218,24 @@ function tekenRechts(scherm, jaar, toonStat, zichtbaarheid = 1) {
   } else {
     ctx.globalAlpha = zichtbaarheid; // 0 = onzichtbaar, 1 = helemaal zichtbaar
 
+    const getal = formatGetal(jaar.stat.value);
+    const getalY = height * 0.38;
     ctx.fillStyle = WIT;
     ctx.font = 'bold 180px Arial, sans-serif';
-    ctx.fillText(formatGetal(jaar.stat.value), midden, height * 0.38);
+
+    if (jaar.stat.icon === 'bal') {
+      // Bal-icoon links van het getal, samen gecentreerd (#34)
+      const straal = 55;
+      const tussen = 30;
+      const totaal = straal * 2 + tussen + ctx.measureText(getal).width;
+      const begin = midden - totaal / 2;
+      tekenBal(ctx, begin + straal, getalY, straal);
+      ctx.textAlign = 'left';
+      ctx.fillText(getal, begin + straal * 2 + tussen, getalY);
+      ctx.textAlign = 'center';
+    } else {
+      ctx.fillText(getal, midden, getalY);
+    }
 
     const uitleg = jaar.stat.labelEn.toUpperCase();
     ctx.fillStyle = GRIJS;
@@ -189,7 +248,8 @@ function tekenRechts(scherm, jaar, toonStat, zichtbaarheid = 1) {
   scherm.texture.needsUpdate = true;
 }
 
-// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar, de stats-knop en de pauze
+// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar, de stats-knop,
+// de opdrachten (#34) en de pauze
 export function createScreens() {
   const groep = new THREE.Group();
   groep.name = 'schermen';
@@ -232,6 +292,13 @@ export function createScreens() {
 
     const jaar = huidigJaar();
     tekenLinks(links, jaar);
+
+    // Tijdens de opdracht (#34): wat de bezoeker moet doen
+    if (uitdagingBezig.value && jaar?.uitdaging) {
+      tekenTitel(rechts, jaar.uitdaging.schermTitel, jaar.uitdaging.schermTekst, WIT);
+      return;
+    }
+
     tekenRechts(rechts, jaar, statsOpen.value);
   }
 
@@ -254,7 +321,10 @@ export function createScreens() {
 
   tekenAlles(); // meteen iets tonen bij het opstarten
   watch(selectedYear, tekenAlles); // opnieuw tekenen bij elke klik op een banner
-  watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // knop "SEE THE STATS"
+  watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // stat verschijnt
+  watch(uitdagingBezig, (bezig) => {
+    if (bezig) tekenAlles(); // opdracht start; als ze lukt, zorgt statsOpen voor de fade-in
+  });
   watch(pauzeFase, tekenAlles); // de pauze begint of eindigt
 
   return groep;

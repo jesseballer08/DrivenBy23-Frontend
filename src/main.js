@@ -17,6 +17,7 @@ import { createBanners } from './scene/banners.js';
 import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
+import { setupPassChallenge } from './scene/passChallenge.js';
 import { addLights } from './scene/lights.js';
 import { createFirstPersonControls } from './scene/firstPerson.js';
 import {
@@ -35,7 +36,7 @@ const container = document.querySelector('#scene');
 const { scene, camera, renderer } = createSetup(container);
 const introBasketball = createIntroBasketball();
 
-// First person: slepen om te kijken, pijltjestoetsen om te lopen (#49)
+// First person: muis vastzetten om rond te kijken, pijltjestoetsen om te lopen (#49)
 const firstPerson = createFirstPersonControls({ camera, domElement: renderer.domElement });
 
 let fallbackGroup = null;
@@ -103,6 +104,9 @@ const lichten = addLights(scene);
 
 // De pauze tussen 1993 en 1996: licht dimmen, 23 → 45, en terug na een klik
 setupPause({ camera, renderer, middenNummer, lichten });
+
+// Opdrachten voor de stats (#34). Na de banners, zodat hun richtpunt voorrang krijgt.
+setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar een ploegmaat
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
