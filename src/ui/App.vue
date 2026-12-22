@@ -11,44 +11,50 @@ const eersteJaar = years[0].year;
 </script>
 
 <template>
-  <!-- Onderaan staat altijd maar één ding, afhankelijk van waar de bezoeker is -->
+  <!-- Startscherm (#26): zichtbaar tot de bezoeker de arena betreedt -->
+  <StartScreen v-if="!experienceStarted" />
+
+  <!-- Onderaan staat altijd maar één ding, afhankelijk van waar de bezoeker is.
+       Pas zichtbaar als het startscherm weg is. -->
   <Transition name="fade" mode="out-in">
-    <!-- Nog geen jaar gekozen -->
-    <p v-if="selectedYear === null" key="begin" class="onderaan hint">
-      CLICK THE {{ eersteJaar }} BANNER TO BEGIN
-    </p>
+    <template v-if="experienceStarted">
+      <!-- Nog geen jaar gekozen -->
+      <p v-if="selectedYear === null" key="begin" class="onderaan hint">
+        CLICK THE {{ eersteJaar }} BANNER TO BEGIN
+      </p>
 
-    <!-- Tijdens de pauze (#33) -->
-    <p v-else-if="pauzeFase === 'bezig'" key="pauze" class="onderaan hint">
-      {{ pause.clickHint }}
-    </p>
+      <!-- Tijdens de pauze (#33) -->
+      <p v-else-if="pauzeFase === 'bezig'" key="pauze" class="onderaan hint">
+        {{ pause.clickHint }}
+      </p>
 
-    <!-- Net na de pauze -->
-    <p v-else-if="pauzeFase === 'terug'" key="terug" class="onderaan hint">
-      {{ pause.nextHint }}
-    </p>
+      <!-- Net na de pauze -->
+      <p v-else-if="pauzeFase === 'terug'" key="terug" class="onderaan hint">
+        {{ pause.nextHint }}
+      </p>
 
-    <!-- Jaar gekozen, stats nog dicht -->
-    <button
-      v-else-if="!statsOpen"
-      key="stats"
-      type="button"
-      class="onderaan knop"
-      @click="openStats"
-    >
-      SEE THE STATS
-    </button>
+      <!-- Jaar gekozen, stats nog dicht -->
+      <button
+        v-else-if="!statsOpen"
+        key="stats"
+        type="button"
+        class="onderaan knop"
+        @click="openStats"
+      >
+        SEE THE STATS
+      </button>
 
-    <!-- Na de stat van 1993: de pauze starten -->
-    <button
-      v-else-if="selectedYear === pause.afterYear && pauzeFase === 'nog-niet'"
-      key="volgende"
-      type="button"
-      class="onderaan knop"
-      @click="startPauze"
-    >
-      {{ pause.startButton }}
-    </button>
+      <!-- Na de stat van 1993: de pauze starten -->
+      <button
+        v-else-if="selectedYear === pause.afterYear && pauzeFase === 'nog-niet'"
+        key="volgende"
+        type="button"
+        class="onderaan knop"
+        @click="startPauze"
+      >
+        {{ pause.startButton }}
+      </button>
+    </template>
   </Transition>
 </template>
 
