@@ -1,6 +1,7 @@
 import { ref } from 'vue';
 
 export const experienceStarted = ref(false);
+export const introFading = ref(false);
 export const arenaLoadStatus = ref('loading');
 export const arenaLoadError = ref('');
 
@@ -17,5 +18,6 @@ export function retryLoadingArena() {
 }
 
 export function startExperience() {
+  introFading.value = false;
   experienceStarted.value = true;
 }

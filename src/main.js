@@ -18,8 +18,15 @@ import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
 import { addLights } from './scene/lights.js';
-import { arenaLoadStatus, arenaLoadError, setArenaRetryHandler, experienceStarted } from './state/experience.js';
+import {
+  arenaLoadStatus,
+  arenaLoadError,
+  setArenaRetryHandler,
+  experienceStarted,
+  introFading,
+} from './state/experience.js';
 import { watch } from 'vue';
+import { createIntroBasketball } from './scene/introBasketball.js';
 
 createApp(App).mount('#app');
 
@@ -27,6 +34,7 @@ createApp(App).mount('#app');
 const container = document.querySelector('#scene');
 const { scene, camera, renderer, controls } = createSetup(container);
 controls.enabled = false;
+const introBasketball = createIntroBasketball();
 
 let fallbackGroup = null;
 let loadedArena = null;
@@ -102,10 +110,22 @@ controls.update();
 
 watch(experienceStarted, (started) => {
   controls.enabled = started;
+  renderer.domElement.classList.toggle('is-arena-active', started);
+  if (started) {
+    introBasketball.dispose();
+  }
+});
+
+watch(introFading, (isFading) => {
+  renderer.domElement.classList.toggle('is-intro-fading', isFading);
 });
 
 // Animatielus: wordt elke frame opnieuw uitgevoerd (ongeveer 60 keer per seconde)
-renderer.setAnimationLoop(() => {
-  controls.update();
-  renderer.render(scene, camera);
+renderer.setAnimationLoop((time) => {
+  if (experienceStarted.value) {
+    controls.update();
+    renderer.render(scene, camera);
+  } else {
+    introBasketball.render(renderer, time);
+  }
 });

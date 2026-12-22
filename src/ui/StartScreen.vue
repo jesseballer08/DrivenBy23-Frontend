@@ -4,6 +4,7 @@ import {
   arenaLoadError,
   arenaLoadStatus,
   experienceStarted,
+  introFading,
   retryLoadingArena,
   startExperience,
 } from '../state/experience.js';
@@ -14,6 +15,7 @@ function enterArena() {
   if (isLeaving.value || !isArenaReady()) return;
 
   isLeaving.value = true;
+  introFading.value = true;
   window.setTimeout(() => {
     startExperience();
   }, 500);
@@ -32,10 +34,6 @@ function isArenaReady() {
       :class="{ 'is-leaving': isLeaving }"
       aria-label="Welkom bij Driven by 23"
     >
-      <div class="number-decoration" aria-hidden="true">
-        <span>23</span>
-      </div>
-
       <main class="intro">
         <p class="period">PERIODE <span>1991 — 1998</span></p>
 
@@ -89,11 +87,13 @@ function isArenaReady() {
         </button>
       </main>
 
-      <div class="timeline" aria-label="Kampioensjaren">
-        <span v-for="(year, index) in ['1991', '1992', '1993', '1996', '1997', '1998']" :key="year">
-          <i v-if="index > 0" aria-hidden="true"></i>
-          {{ year }}
-        </span>
+      <div class="timeline-layer">
+        <div class="timeline" aria-label="Kampioensjaren">
+          <span v-for="(year, index) in ['1991', '1992', '1993', '1996', '1997', '1998']" :key="year">
+            <i v-if="index > 0" aria-hidden="true"></i>
+            {{ year }}
+          </span>
+        </div>
       </div>
     </section>
   </Transition>
@@ -101,26 +101,29 @@ function isArenaReady() {
 
 <style scoped>
 .start-screen {
-  position: fixed;
+  position: absolute;
   inset: 0;
-  z-index: 100;
   overflow-x: clip;
   overflow-y: auto;
-  background: #080808;
+  background: transparent;
   color: #f5f5f5;
   font-family: Arial, Helvetica, sans-serif;
   pointer-events: auto;
-  transition: opacity 500ms ease;
 }
 
 .start-screen.is-leaving {
-  opacity: 0;
   pointer-events: none;
+}
+
+.start-screen.is-leaving .intro,
+.start-screen.is-leaving .timeline-layer {
+  opacity: 0;
+  transition: opacity 500ms ease;
 }
 
 .intro {
   position: relative;
-  z-index: 2;
+  z-index: 3;
   width: min(600px, calc(100% - 8rem));
   margin-left: clamp(3rem, 7vw, 8.5rem);
   padding: clamp(3rem, 7vh, 5.5rem) 0 7.5rem;
@@ -264,12 +267,15 @@ h1 span {
   animation: none;
 }
 
-.timeline {
+.timeline-layer {
   position: absolute;
-  z-index: 2;
+  z-index: 3;
   right: clamp(2rem, 5vw, 6rem);
   bottom: clamp(1.5rem, 4vh, 3rem);
   left: clamp(3rem, 7vw, 8.5rem);
+}
+
+.timeline {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -294,28 +300,6 @@ h1 span {
   background: linear-gradient(90deg, #650d20, #ce1141);
 }
 
-.number-decoration {
-  position: absolute;
-  z-index: 1;
-  top: 44%;
-  right: clamp(-10rem, -5vw, -3rem);
-  transform: translateY(-50%) rotate(-4deg);
-  color: #650d20;
-  font-family: Impact, "Arial Black", sans-serif;
-  font-size: clamp(19rem, 38vw, 43rem);
-  line-height: 0.75;
-  -webkit-text-stroke: 3px rgba(206, 17, 65, 0.45);
-  text-shadow: 0 0 60px rgba(206, 17, 65, 0.08);
-  opacity: 0.82;
-  pointer-events: none;
-  animation: number-in 700ms 80ms both;
-}
-
-@keyframes number-in {
-  from { opacity: 0; transform: translateY(-46%) rotate(-4deg); }
-  to { opacity: 0.82; transform: translateY(-50%) rotate(-4deg); }
-}
-
 @keyframes intro-in {
   from { opacity: 0; transform: translateY(14px); }
   to { opacity: 1; transform: translateY(0); }
@@ -323,36 +307,42 @@ h1 span {
 
 @media (max-width: 768px) {
   .intro {
-    width: calc(100% - 3rem);
+    width: calc(62% - 1.5rem);
     margin-left: 1.5rem;
     padding-top: 2.5rem;
-    padding-bottom: 8.5rem;
+    padding-bottom: 1.5rem;
   }
 
   h1 {
-    max-width: 520px;
+    max-width: 100%;
     font-size: clamp(3.5rem, 18vw, 6.5rem);
   }
 
   .story {
-    max-width: 520px;
+    max-width: 100%;
   }
 
-  .number-decoration {
-    top: 54%;
-    right: -6rem;
-    font-size: clamp(16rem, 70vw, 24rem);
-    opacity: 0.28;
+  .enter-button {
+    min-width: 0;
+    width: 100%;
   }
 
-  .timeline {
-    right: 1.5rem;
-    bottom: 1.25rem;
-    left: 1.5rem;
+  .timeline-layer {
+    position: relative;
+    right: auto;
+    bottom: auto;
+    left: auto;
+    margin: 1.5rem 1.5rem 1.25rem;
   }
 
   .timeline i {
     margin: 0 0.35rem;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1100px) {
+  .intro {
+    width: 47vw;
   }
 }
 
@@ -383,7 +373,7 @@ h1 span {
     margin-top: 0.75rem;
   }
 
-  .timeline {
+  .timeline-layer {
     position: relative;
     right: auto;
     bottom: auto;
@@ -396,7 +386,6 @@ h1 span {
   .start-screen,
   .enter-button,
   .enter-button span,
-  .number-decoration,
   .period,
   h1,
   .subtitle,
@@ -405,6 +394,11 @@ h1 span {
   .timeline,
   .load-status {
     animation: none;
+    transition: none;
+  }
+
+  .start-screen.is-leaving .intro,
+  .start-screen.is-leaving .timeline-layer {
     transition: none;
   }
 }

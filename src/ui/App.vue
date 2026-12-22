@@ -62,6 +62,7 @@ const eersteJaar = years[0].year;
 /* Gedeelde plaats: onderaan in het midden */
 .onderaan {
   position: absolute;
+  z-index: 3;
   bottom: 1.5rem;
   left: 50%;
   transform: translateX(-50%);
