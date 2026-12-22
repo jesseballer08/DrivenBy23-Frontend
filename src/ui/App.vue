@@ -1,28 +1,51 @@
 <script setup>
 import { selectedYear, statsOpen, openStats } from '../state/selection.js';
+import { pauzeFase, startPauze } from '../state/progress.js';
 import { years } from '../data/years.js';
+import { pause } from '../data/pause.js';
 
 // Het eerste jaar: daar begint het verhaal
 const eersteJaar = years[0].year;
 </script>
 
 <template>
-  <!-- Onderaan staat altijd maar één ding:
-       - nog geen jaar gekozen: een korte uitleg
-       - jaar gekozen, stats nog dicht: de knop SEE THE STATS -->
+  <!-- Onderaan staat altijd maar één ding, afhankelijk van waar de bezoeker is -->
   <Transition name="fade" mode="out-in">
-    <p v-if="selectedYear === null" key="hint" class="onderaan hint">
+    <!-- Nog geen jaar gekozen -->
+    <p v-if="selectedYear === null" key="begin" class="onderaan hint">
       CLICK THE {{ eersteJaar }} BANNER TO BEGIN
     </p>
 
+    <!-- Tijdens de pauze (#33) -->
+    <p v-else-if="pauzeFase === 'bezig'" key="pauze" class="onderaan hint">
+      {{ pause.clickHint }}
+    </p>
+
+    <!-- Net na de pauze -->
+    <p v-else-if="pauzeFase === 'terug'" key="terug" class="onderaan hint">
+      {{ pause.nextHint }}
+    </p>
+
+    <!-- Jaar gekozen, stats nog dicht -->
     <button
       v-else-if="!statsOpen"
       key="stats"
       type="button"
-      class="onderaan stats-knop"
+      class="onderaan knop"
       @click="openStats"
     >
       SEE THE STATS
+    </button>
+
+    <!-- Na de stat van 1993: de pauze starten -->
+    <button
+      v-else-if="selectedYear === pause.afterYear && pauzeFase === 'nog-niet'"
+      key="volgende"
+      type="button"
+      class="onderaan knop"
+      @click="startPauze"
+    >
+      {{ pause.startButton }}
     </button>
   </Transition>
 </template>
@@ -47,8 +70,8 @@ const eersteJaar = years[0].year;
   color: #fff;
 }
 
-/* De knop in Bulls-rood. #app laat klikken door naar de 3D-scène, de knop zelf niet. */
-.stats-knop {
+/* Knoppen in Bulls-rood. #app laat klikken door naar de 3D-scène, de knoppen zelf niet. */
+.knop {
   padding: 0.75rem 1.75rem;
   border: 2px solid #fff;
   background: #ce1141;
@@ -59,11 +82,11 @@ const eersteJaar = years[0].year;
   box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.5);
 }
 
-.stats-knop:hover {
+.knop:hover {
   background: #a50d34;
 }
 
-.stats-knop:focus-visible {
+.knop:focus-visible {
   outline: 3px solid #fff;
   outline-offset: 3px;
 }

@@ -15,6 +15,7 @@ import { createStands } from './scene/stands.js';
 import { createBanners } from './scene/banners.js';
 import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
+import { setupPause } from './scene/pause.js';
 import { addLights } from './scene/lights.js';
 
 createApp(App).mount('#app');
@@ -53,8 +54,11 @@ setupBannerInteraction({ camera, renderer, banners });
 // De twee schermen in de arena: links jaartal en titel, rechts de stat
 scene.add(createScreens());
 
-// Lichten (bewaard, zodat de pauze van #33 ze kan dimmen)
+// Lichten (bewaard, zodat de pauze ze kan dimmen)
 const lichten = addLights(scene);
+
+// De pauze tussen 1993 en 1996: licht dimmen, 23 → 45, en terug na een klik
+setupPause({ camera, renderer, middenNummer, lichten });
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
