@@ -1,10 +1,19 @@
 import * as THREE from 'three';
 import { watch } from 'vue';
 import { selectedYear, selectYear } from '../state/selection.js';
+import { unlockedYears, isUnlocked, unlockNextYear } from '../state/progress.js';
 
 // Hoe fel een banner oplicht
 const GLOED_HOVER = 0.25; // muis erover
 const GLOED_GEKOZEN = 0.7; // aangeklikt
+const GLOED_NIEUW = 0.6; // even oplichten als een banner net vrijkomt
+
+// Hoe helder een banner is (1 = normaal)
+const HELDER_OP_SLOT = 0.2; // nog niet vrij: gedimd
+const HELDER_VRIJ = 1;
+
+// Hoe lang de fade-in van een nieuwe banner duurt (in milliseconden)
+const FADE_DUUR = 1200;
 
 // Beweegt de muis meer dan zoveel pixels tussen indrukken en loslaten,
 // dan was het slepen (camera draaien) en geen klik
@@ -20,12 +29,17 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   // Alleen de banners zelf (niet de kabels) kunnen oplichten
   const bannerMeshes = banners.children.filter((object) => object.name.startsWith('banner-'));
 
+  // Banners die net vrijkomen en even oplichten: jaar → waarde van 0 tot 1
+  const highlights = new Map();
+
   // Elke banner krijgt een "gloed" die eerst uit staat.
   // De gloed gebruikt dezelfde afbeelding, zodat de banner gewoon feller wordt.
+  // Banners die nog niet vrij zijn, worden gedimd.
   for (const banner of bannerMeshes) {
     banner.material.emissive = new THREE.Color(0xffffff);
     banner.material.emissiveMap = banner.material.map;
     banner.material.emissiveIntensity = 0;
+    banner.material.color.setScalar(isUnlocked(banner.userData.year) ? HELDER_VRIJ : HELDER_OP_SLOT);
     banner.material.needsUpdate = true;
   }
 
@@ -46,7 +60,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     return treffers.length > 0 ? treffers[0].object.userData.year : null;
   }
 
-  // Zet de gloed van elke banner juist: gekozen = fel, hover = zacht, anders uit
+  // Zet de gloed van elke banner juist: gekozen = fel, hover = zacht, net vrij = even oplichten
   function updateGloed() {
     for (const banner of bannerMeshes) {
       const jaar = banner.userData.year;
@@ -56,13 +70,43 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
       } else if (jaar === hoverJaar) {
         gloed = GLOED_HOVER;
       }
-      banner.material.emissiveIntensity = gloed;
+
+      // Komt de banner net vrij? Dan telt het oplichten ook mee
+      const highlight = highlights.get(jaar) ?? 0;
+      banner.material.emissiveIntensity = Math.max(gloed, highlight * GLOED_NIEUW);
     }
   }
 
-  // Hover: handje tonen en de banner zacht laten oplichten
+  // Fade-in: de banner wordt in FADE_DUUR milliseconden helder en licht even op
+  function fadeIn(jaar) {
+    const banner = bannerMeshes.find((item) => item.userData.year === jaar);
+    if (!banner) return;
+
+    const start = performance.now();
+
+    function stap(nu) {
+      const voortgang = Math.min((nu - start) / FADE_DUUR, 1); // van 0 tot 1
+      const zacht = 1 - (1 - voortgang) ** 3; // begint snel en eindigt rustig (ease-out)
+
+      banner.material.color.setScalar(HELDER_OP_SLOT + (HELDER_VRIJ - HELDER_OP_SLOT) * zacht);
+      highlights.set(jaar, Math.sin(voortgang * Math.PI)); // licht op en dooft weer uit
+      updateGloed();
+
+      if (voortgang < 1) {
+        requestAnimationFrame(stap);
+      } else {
+        highlights.delete(jaar);
+        updateGloed();
+      }
+    }
+
+    requestAnimationFrame(stap);
+  }
+
+  // Hover: handje tonen en de banner zacht laten oplichten (alleen als hij vrij is)
   canvas.addEventListener('pointermove', (event) => {
-    hoverJaar = zoekJaar(event);
+    const jaar = zoekJaar(event);
+    hoverJaar = jaar && isUnlocked(jaar) ? jaar : null;
     canvas.style.cursor = hoverJaar ? 'pointer' : '';
     updateGloed();
   });
@@ -75,17 +119,27 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     startY = event.clientY;
   });
 
-  // ...en bij loslaten alleen een jaar kiezen als er niet gesleept werd
+  // ...en bij loslaten alleen een jaar kiezen als er niet gesleept werd en het jaar vrij is
   canvas.addEventListener('pointerup', (event) => {
     const afstand = Math.hypot(event.clientX - startX, event.clientY - startY);
     if (afstand > MAX_SLEEP) return;
 
     const jaar = zoekJaar(event);
-    if (jaar) {
+    if (jaar && isUnlocked(jaar)) {
       selectYear(jaar);
+      unlockNextYear(jaar); // de volgende banner komt vrij
     }
   });
 
   // Verandert het gekozen jaar (ook later vanuit Vue), dan past de gloed zich aan
   watch(selectedYear, updateGloed);
+
+  // Komt er een nieuw jaar vrij (ook later vanuit de pauze), dan krijgt die banner een fade-in
+  watch(unlockedYears, (nieuw, oud) => {
+    for (const jaar of nieuw) {
+      if (!oud.includes(jaar)) {
+        fadeIn(jaar);
+      }
+    }
+  });
 }
