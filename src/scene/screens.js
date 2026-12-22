@@ -2,7 +2,13 @@ import * as THREE from 'three';
 import { watch } from 'vue';
 import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
-import { selectedYear, statsOpen } from '../state/selection.js';
+import {
+  selectedYear,
+  statsOpen,
+  uitdagingBezig,
+  uitdagingVoortgang,
+  uitdagingKlok,
+} from '../state/selection.js';
 import { pauzeFase } from '../state/progress.js';
 
 // Het middenstuk van elk scherm in de arena (opgemeten in het 3D-model)
@@ -26,11 +32,16 @@ const WACHT_RECHTS = 'PRESS "SEE THE STATS"'; // jaar gekozen, stats nog dicht
 // Hoe lang de fade-in van de stat duurt (in milliseconden)
 const STAT_FADE_DUUR = 800;
 
+// Op de klok wordt het getal rood vanaf zoveel seconden
+const KLOK_ROOD_VANAF = 5;
+
 // Kleuren
 const ROOD = '#ce1141';
 const WIT = '#ffffff';
 const GRIJS = '#cccccc';
+const DONKERGRIJS = '#222222';
 const ZWART = '#000000';
+const ORANJE = '#e2701f';
 
 // Maakt de tekst kleiner tot ze binnen maxBreedte past
 // (de tekst moet al in hoofdletters staan, want hoofdletters zijn breder)
@@ -45,6 +56,57 @@ function zetPassendeLetter(ctx, tekst, grootte, minimum, maxBreedte) {
 // Toont getallen op z'n Engels: 11.4 blijft 11.4
 function formatGetal(getal) {
   return getal.toLocaleString('en-US');
+}
+
+// Toont seconden als een klok: 35 → 0:35, 7 → 0:07
+function formatKlok(seconden) {
+  if (seconden === null) return '';
+  const minuten = Math.floor(seconden / 60);
+  const rest = String(seconden % 60).padStart(2, '0');
+  return `${minuten}:${rest}`;
+}
+
+// Tekent een klein basketbal-icoon (#34): oranje bol met zwarte naden
+function tekenBal(ctx, x, y, straal) {
+  ctx.save();
+
+  // De oranje bol
+  ctx.beginPath();
+  ctx.arc(x, y, straal, 0, Math.PI * 2);
+  ctx.fillStyle = ORANJE;
+  ctx.fill();
+
+  // Alles wat we hierna tekenen, blijft binnen de bol
+  ctx.clip();
+  ctx.strokeStyle = ZWART;
+  ctx.lineWidth = straal * 0.09;
+
+  // Een rechte naad horizontaal en verticaal
+  ctx.beginPath();
+  ctx.moveTo(x - straal, y);
+  ctx.lineTo(x + straal, y);
+  ctx.moveTo(x, y - straal);
+  ctx.lineTo(x, y + straal);
+  ctx.stroke();
+
+  // Twee gebogen naden links en rechts
+  ctx.beginPath();
+  ctx.arc(x - straal * 1.55, y, straal * 1.15, 0, Math.PI * 2);
+  ctx.stroke();
+  ctx.beginPath();
+  ctx.arc(x + straal * 1.55, y, straal * 1.15, 0, Math.PI * 2);
+  ctx.stroke();
+
+  ctx.restore();
+
+  // Rand rond de bol
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(x, y, straal, 0, Math.PI * 2);
+  ctx.strokeStyle = ZWART;
+  ctx.lineWidth = straal * 0.09;
+  ctx.stroke();
+  ctx.restore();
 }
 
 // Maakt een leeg scherm: een canvas, een texture en een vlak in de arena
@@ -85,7 +147,7 @@ function maakLeeg(ctx, canvas) {
   ctx.textBaseline = 'middle';
 }
 
-// Tekent een grote titel met een kleinere tekst eronder (gebruikt voor de pauze)
+// Tekent een grote titel met een kleinere tekst eronder (pauze en opdrachten)
 function tekenTitel(scherm, titel, ondertitel, titelKleur) {
   const ctx = scherm.canvas.getContext('2d');
   const { width, height } = scherm.canvas;
@@ -102,6 +164,102 @@ function tekenTitel(scherm, titel, ondertitel, titelKleur) {
     zetPassendeLetter(ctx, ondertitel, 80, 30, maxBreedte);
     ctx.fillText(ondertitel, width / 2, height * 0.78);
   }
+
+  scherm.texture.needsUpdate = true;
+}
+
+// Tekent een opdracht met bolletjes (#34): titel, een rij bolletjes en een korte tekst.
+// Gelukte pogingen kleuren rood. Doel bereikt: de klaarTitel verschijnt (bijvoorbeeld THE SHRUG).
+function tekenVoortgang(scherm, uitdaging, voortgang) {
+  if (voortgang >= uitdaging.doel && uitdaging.klaarTitel) {
+    tekenTitel(scherm, uitdaging.klaarTitel, uitdaging.klaarTekst, ROOD);
+    return;
+  }
+
+  const ctx = scherm.canvas.getContext('2d');
+  const { width, height } = scherm.canvas;
+  const maxBreedte = width - MARGE * 2;
+
+  maakLeeg(ctx, scherm.canvas);
+
+  // Titel bovenaan
+  ctx.fillStyle = WIT;
+  zetPassendeLetter(ctx, uitdaging.schermTitel, 120, 40, maxBreedte);
+  ctx.fillText(uitdaging.schermTitel, width / 2, height * 0.27);
+
+  // Een rij bolletjes in het midden
+  const straal = 26;
+  const tussen = 34;
+  const totaal = uitdaging.doel * straal * 2 + (uitdaging.doel - 1) * tussen;
+  let x = width / 2 - totaal / 2 + straal;
+
+  for (let i = 0; i < uitdaging.doel; i++) {
+    ctx.beginPath();
+    ctx.arc(x, height * 0.6, straal, 0, Math.PI * 2);
+    ctx.fillStyle = i < voortgang ? ROOD : ZWART;
+    ctx.fill();
+    ctx.lineWidth = 5;
+    ctx.strokeStyle = WIT;
+    ctx.stroke();
+    x += straal * 2 + tussen;
+  }
+
+  // Korte tekst onderaan
+  ctx.fillStyle = GRIJS;
+  zetPassendeLetter(ctx, uitdaging.schermTekst, 56, 24, maxBreedte);
+  ctx.fillText(uitdaging.schermTekst, width / 2, height * 0.87);
+
+  scherm.texture.needsUpdate = true;
+}
+
+// Tekent een opdracht met een balk en een klok (#34): titel, balk die volloopt, score en klok.
+// Doel bereikt: de klaarTitel. Klok op 0:00: de tijdOpTitel.
+function tekenBalk(scherm, uitdaging, voortgang, klok) {
+  if (voortgang >= uitdaging.doel && uitdaging.klaarTitel) {
+    tekenTitel(scherm, uitdaging.klaarTitel, uitdaging.klaarTekst, ROOD);
+    return;
+  }
+  if (klok === 0 && uitdaging.tijdOpTitel) {
+    tekenTitel(scherm, uitdaging.tijdOpTitel, uitdaging.tijdOpTekst, ROOD);
+    return;
+  }
+
+  const ctx = scherm.canvas.getContext('2d');
+  const { width, height } = scherm.canvas;
+  const maxBreedte = width - MARGE * 2;
+
+  maakLeeg(ctx, scherm.canvas);
+
+  // Titel bovenaan
+  ctx.fillStyle = WIT;
+  zetPassendeLetter(ctx, uitdaging.schermTitel, 110, 40, maxBreedte);
+  ctx.fillText(uitdaging.schermTitel, width / 2, height * 0.22);
+
+  // De balk: donker vak, rood deel voor de gescoorde punten, witte rand
+  const links = MARGE + 20;
+  const breedte = width - links * 2;
+  const balkHoogte = 50;
+  const balkBoven = height * 0.48 - balkHoogte / 2;
+  const deel = Math.min(voortgang / uitdaging.doel, 1);
+
+  ctx.fillStyle = DONKERGRIJS;
+  ctx.fillRect(links, balkBoven, breedte, balkHoogte);
+  ctx.fillStyle = ROOD;
+  ctx.fillRect(links, balkBoven, breedte * deel, balkHoogte);
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = WIT;
+  ctx.strokeRect(links, balkBoven, breedte, balkHoogte);
+
+  // Score links, klok rechts
+  ctx.font = 'bold 80px Arial, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = WIT;
+  ctx.fillText(`${Math.min(voortgang, uitdaging.doel)} / ${uitdaging.doel}`, links, height * 0.8);
+
+  ctx.textAlign = 'right';
+  ctx.fillStyle = klok !== null && klok <= KLOK_ROOD_VANAF ? ROOD : WIT;
+  ctx.fillText(formatKlok(klok), links + breedte, height * 0.8);
+  ctx.textAlign = 'center';
 
   scherm.texture.needsUpdate = true;
 }
@@ -174,9 +332,24 @@ function tekenRechts(scherm, jaar, toonStat, zichtbaarheid = 1) {
   } else {
     ctx.globalAlpha = zichtbaarheid; // 0 = onzichtbaar, 1 = helemaal zichtbaar
 
+    const getal = formatGetal(jaar.stat.value);
+    const getalY = height * 0.38;
     ctx.fillStyle = WIT;
     ctx.font = 'bold 180px Arial, sans-serif';
-    ctx.fillText(formatGetal(jaar.stat.value), midden, height * 0.38);
+
+    if (jaar.stat.icon === 'bal') {
+      // Bal-icoon links van het getal, samen gecentreerd (#34)
+      const straal = 55;
+      const tussen = 30;
+      const totaal = straal * 2 + tussen + ctx.measureText(getal).width;
+      const begin = midden - totaal / 2;
+      tekenBal(ctx, begin + straal, getalY, straal);
+      ctx.textAlign = 'left';
+      ctx.fillText(getal, begin + straal * 2 + tussen, getalY);
+      ctx.textAlign = 'center';
+    } else {
+      ctx.fillText(getal, midden, getalY);
+    }
 
     const uitleg = jaar.stat.labelEn.toUpperCase();
     ctx.fillStyle = GRIJS;
@@ -189,7 +362,8 @@ function tekenRechts(scherm, jaar, toonStat, zichtbaarheid = 1) {
   scherm.texture.needsUpdate = true;
 }
 
-// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar, de stats-knop en de pauze
+// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar, de stats-knop,
+// de opdrachten (#34) en de pauze
 export function createScreens() {
   const groep = new THREE.Group();
   groep.name = 'schermen';
@@ -232,6 +406,20 @@ export function createScreens() {
 
     const jaar = huidigJaar();
     tekenLinks(links, jaar);
+
+    // Tijdens de opdracht (#34): wat de bezoeker moet doen, met voortgang als er een doel is
+    if (uitdagingBezig.value && jaar?.uitdaging) {
+      const uitdaging = jaar.uitdaging;
+      if (uitdaging.doel && uitdaging.weergave === 'balk') {
+        tekenBalk(rechts, uitdaging, uitdagingVoortgang.value, uitdagingKlok.value);
+      } else if (uitdaging.doel) {
+        tekenVoortgang(rechts, uitdaging, uitdagingVoortgang.value);
+      } else {
+        tekenTitel(rechts, uitdaging.schermTitel, uitdaging.schermTekst, WIT);
+      }
+      return;
+    }
+
     tekenRechts(rechts, jaar, statsOpen.value);
   }
 
@@ -252,9 +440,19 @@ export function createScreens() {
     fadeId = requestAnimationFrame(stap);
   }
 
+  // Opnieuw tekenen tijdens een opdracht (score of klok veranderd)
+  function tekenTijdensOpdracht() {
+    if (uitdagingBezig.value) tekenAlles();
+  }
+
   tekenAlles(); // meteen iets tonen bij het opstarten
   watch(selectedYear, tekenAlles); // opnieuw tekenen bij elke klik op een banner
-  watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // knop "SEE THE STATS"
+  watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // stat verschijnt
+  watch(uitdagingBezig, (bezig) => {
+    if (bezig) tekenAlles(); // opdracht start; als ze lukt, zorgt statsOpen voor de fade-in
+  });
+  watch(uitdagingVoortgang, tekenTijdensOpdracht); // een bolletje of de balk verandert
+  watch(uitdagingKlok, tekenTijdensOpdracht); // de klok telt af
   watch(pauzeFase, tekenAlles); // de pauze begint of eindigt
 
   return groep;

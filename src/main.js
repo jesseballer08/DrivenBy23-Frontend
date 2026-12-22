@@ -17,7 +17,13 @@ import { createBanners } from './scene/banners.js';
 import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
+import { setupPassChallenge } from './scene/passChallenge.js';
+import { setupShotChallenge } from './scene/shotChallenge.js';
+import { setupScoreChallenge } from './scene/scoreChallenge.js';
+import { setupHoldChallenge } from './scene/holdChallenge.js';
+import { setupFluChallenge } from './scene/fluChallenge.js';
 import { addLights } from './scene/lights.js';
+import { createLightControl } from './scene/lightControl.js';
 import { createFirstPersonControls } from './scene/firstPerson.js';
 import {
   arenaLoadStatus,
@@ -35,7 +41,7 @@ const container = document.querySelector('#scene');
 const { scene, camera, renderer } = createSetup(container);
 const introBasketball = createIntroBasketball();
 
-// First person: slepen om te kijken, pijltjestoetsen om te lopen (#49)
+// First person: muis vastzetten om rond te kijken, pijltjestoetsen om te lopen (#49)
 const firstPerson = createFirstPersonControls({ camera, domElement: renderer.domElement });
 
 let fallbackGroup = null;
@@ -98,11 +104,19 @@ setupBannerInteraction({ camera, renderer, banners });
 // De twee schermen in de arena: links jaartal en titel, rechts de stat
 scene.add(createScreens());
 
-// Lichten (bewaard, zodat de pauze ze kan dimmen)
+// Lichten, en één gedeelde regeling om ze te dimmen (pauze en 1996)
 const lichten = addLights(scene);
+const licht = createLightControl(lichten);
 
 // De pauze tussen 1993 en 1996: licht dimmen, 23 → 45, en terug na een klik
-setupPause({ camera, renderer, middenNummer, lichten });
+setupPause({ camera, renderer, middenNummer, licht });
+
+// Opdrachten voor de stats (#34). Na de banners, zodat hun richtpunt voorrang krijgt.
+setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar Paxson
+setupShotChallenge({ scene, camera, renderer }); // 1992: zes driepunters
+setupScoreChallenge({ scene, camera, renderer }); // 1993: 41 punten tegen de klok
+setupHoldChallenge({ scene, camera, renderer, middenNummer, licht }); // 1996: 72 zeges
+const griep = setupFluChallenge({ scene, camera, renderer }); // 1997: ziek 38 punten scoren
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
@@ -127,7 +141,8 @@ renderer.setAnimationLoop((time) => {
   const delta = Math.min(klok.getDelta(), 0.1); // nooit een grote sprong, ook niet na een pauze
 
   if (experienceStarted.value) {
-    firstPerson.update(delta);
+    firstPerson.update(delta * griep.loopFactor()); // trager lopen als je ziek bent (1997)
+    griep.update(time); // het beeld zwaait als je ziek bent (1997)
     renderer.render(scene, camera);
   } else {
     introBasketball.render(renderer, time);
