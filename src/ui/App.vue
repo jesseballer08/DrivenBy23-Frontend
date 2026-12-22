@@ -1,5 +1,9 @@
 <script setup>
 import { selectedYear } from '../state/selection.js';
+import { years } from '../data/years.js';
+
+// Het eerste jaar: daar begint het verhaal
+const eersteJaar = years[0].year;
 </script>
 
 <template>
@@ -7,7 +11,7 @@ import { selectedYear } from '../state/selection.js';
        De inhoud van een jaar verschijnt op de schermen in de arena (#17). -->
   <Transition name="fade">
     <p v-if="selectedYear === null" class="hint">
-      CLICK A CHAMPIONSHIP BANNER TO OPEN A YEAR
+      CLICK THE {{ eersteJaar }} BANNER TO BEGIN
     </p>
   </Transition>
 </template>
