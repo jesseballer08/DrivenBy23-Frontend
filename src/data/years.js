@@ -8,9 +8,10 @@
 //   hint = uitleg onderaan in beeld
 //   fout = korte melding onderaan bij een verkeerde keuze, een mis of als de tijd op is
 //   doel = (optioneel) hoeveel er moet lukken; het scherm toont dan de voortgang
-//   weergave = (optioneel) 'balk' voor een balk (met klok als de opdracht er een heeft); anders bolletjes
+//   weergave = (optioneel) 'balk' (balk met klok), 'scorebord' (stand met klok in tienden);
+//              anders bolletjes
 //   klaarTitel + klaarTekst = (optioneel) op het scherm zodra het doel bereikt is
-//   tijdOpTitel + tijdOpTekst = (optioneel) op het scherm als de klok op 0:00 staat
+//   tijdOpTitel + tijdOpTekst = (optioneel) op het scherm als de tijd op is
 export const years = [
   {
     year: 1991,
@@ -123,6 +124,27 @@ export const years = [
       value: 5.2,
       label: 'seconden op de klok',
       labelEn: 'Seconds left on the clock',
+    },
+    uitdaging: {
+      schermTitel: 'GAME 6 · 1998 FINALS · AT UTAH',
+      schermTekst: 'THE LAST SHOT',
+      hint: 'JAZZ UP 86-85: GET CLOSE TO NO. 32 AND STEAL THE BALL',
+      fout: 'GET CLOSER TO STEAL THE BALL!',
+      weergave: 'scorebord',
+      thuisploeg: 'BULLS',
+      tegenstander: 'JAZZ',
+      beginScore: 85,
+      tegenScore: 86,
+      doel: 87,
+      klokStart: 18.9,
+      klokEinde: 5.2,
+      schotHint: 'NOW SCORE A TWO AT THE OTHER BASKET BEFORE 0:05.2',
+      schotFout: 'INSIDE THE ARC! WE NEED TWO POINTS',
+      teLaatMelding: 'TOO LATE! MALONE HAS THE BALL AGAIN',
+      klaarTitel: 'BULLS 87 - 86 JAZZ',
+      klaarTekst: 'THE LAST SHOT AS A BULL',
+      tijdOpTitel: 'TOO LATE!',
+      tijdOpTekst: 'TRY AGAIN',
     },
   },
 ];
