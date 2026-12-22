@@ -2,16 +2,21 @@ import * as THREE from 'three';
 import { RINGEN, DRIEPUNTBOOG } from '../data/court.js';
 import { loadBasketballModel } from './introBasketball.js';
 
-// Gedeelde onderdelen voor de schiet-opdrachten van 1992 en 1993 (#34):
+// Gedeelde onderdelen voor de schiet-opdrachten van 1992, 1993 en 1997 (#34):
 // de oplichtende driepuntlijn, de ringen om op te mikken, de bal en het schot zelf.
 
 const LIJN_Y = 0.18; // de oplichtende driepuntlijn ligt net boven de vloer
 const LIJN_MARGE = 0.15; // je moet echt achter de lijn staan, niet erop
 const BAL_GROOTTE = 0.24; // doorsnede van de bal in meter
+const VLOER_Y = 0.15; // hoogte van de vloer
 const BOVEN_DE_RING = 0.35; // de bal komt van net boven de ring naar beneden
 const DOOR_HET_NET = 0.7; // zo ver valt de bal onder de ring
 const BOOG_BASIS = 1.6; // extra hoogte van de boog...
 const BOOG_PER_METER = 0.08; // ...en nog wat meer per meter afstand
+const AFKETS_DUUR = 600; // bij een mis: zo lang duurt het afketsen tot op de vloer (ms)
+const AFKETS_AFSTAND = 2.2; // zo ver ketst de bal terug naar het veld
+const AFKETS_OPZIJ = 1.0; // ...en zo ver opzij
+const AFKETS_BOOG = 0.9; // de bal springt nog een beetje omhoog
 const ROOD = 0xce1141;
 const MIDDEN = new THREE.Vector2(0, 0); // het richtpunt staat in het midden van het scherm
 
@@ -120,8 +125,9 @@ export function maakBal() {
 }
 
 // Het schot: een hoge boog tot net boven de ring, en dan door het net.
-// Roept klaar() aan als de bal door het net is. Geeft een functie terug om het schot te stoppen.
-export function schietBal({ bal, camera, ringIndex, duur, valDuur, klaar }) {
+// Met mis: true ketst de bal af op de ring en valt hij terug op het veld.
+// Roept klaar() aan als de bal klaar is. Geeft een functie terug om het schot te stoppen.
+export function schietBal({ bal, camera, ringIndex, duur, valDuur, mis = false, klaar }) {
   const ring = new THREE.Vector3(RINGEN[ringIndex].x, RINGEN[ringIndex].y, RINGEN[ringIndex].z);
   const boven = ring.clone();
   boven.y += BOVEN_DE_RING;
@@ -132,7 +138,17 @@ export function schietBal({ bal, camera, ringIndex, duur, valDuur, klaar }) {
   const start = camera.position.clone().addScaledVector(kijkrichting, 0.6);
   start.y -= 0.3; // de bal vertrekt net onder je ogen
 
+  // Bij een mis: de bal ketst af, terug naar het veld en een beetje opzij (links of rechts)
+  const terug = new THREE.Vector3(start.x - ring.x, 0, start.z - ring.z).normalize();
+  const opzij = new THREE.Vector3(-terug.z, 0, terug.x).multiplyScalar(Math.random() < 0.5 ? -1 : 1);
+  const afgeketst = ring
+    .clone()
+    .addScaledVector(terug, AFKETS_AFSTAND)
+    .addScaledVector(opzij, AFKETS_OPZIJ);
+  afgeketst.y = VLOER_Y + BAL_GROOTTE / 2;
+
   const boog = BOOG_BASIS + start.distanceTo(boven) * BOOG_PER_METER;
+  const tweedeDeel = mis ? AFKETS_DUUR : valDuur;
   bal.position.copy(start);
   bal.visible = true;
   const begin = performance.now();
@@ -147,10 +163,17 @@ export function schietBal({ bal, camera, ringIndex, duur, valDuur, klaar }) {
       bal.position.lerpVectors(start, boven, voortgang);
       bal.position.y += Math.sin(voortgang * Math.PI) * boog;
       bal.rotation.x -= 0.15; // backspin
-    } else if (tijd < duur + valDuur) {
-      // Door het net naar beneden
-      const voortgang = (tijd - duur) / valDuur;
-      bal.position.lerpVectors(boven, onder, voortgang);
+    } else if (tijd < duur + tweedeDeel) {
+      const voortgang = (tijd - duur) / tweedeDeel;
+      if (mis) {
+        // Afketsen: met een klein boogje terug naar het veld
+        bal.position.lerpVectors(boven, afgeketst, voortgang);
+        bal.position.y += Math.sin(voortgang * Math.PI) * AFKETS_BOOG;
+        bal.rotation.z += 0.2;
+      } else {
+        // Door het net naar beneden
+        bal.position.lerpVectors(boven, onder, voortgang);
+      }
     } else {
       bal.visible = false;
       klaar();
