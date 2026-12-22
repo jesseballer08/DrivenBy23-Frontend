@@ -1,12 +1,16 @@
 <script setup>
 import { selectedYear } from '../state/selection.js';
 import { years } from '../data/years.js';
+import { experienceStarted } from '../state/experience.js';
+import StartScreen from './StartScreen.vue';
 
 // Het eerste jaar: daar begint het verhaal
 const eersteJaar = years[0].year;
 </script>
 
 <template>
+  <StartScreen v-if="!experienceStarted" />
+
   <!-- Korte uitleg zolang er nog geen jaar gekozen is.
        De inhoud van een jaar verschijnt op de schermen in de arena (#17). -->
   <Transition name="fade">

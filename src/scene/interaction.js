@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { watch } from 'vue';
 import { selectedYear, selectYear } from '../state/selection.js';
 import { unlockedYears, isUnlocked, unlockNextYear } from '../state/progress.js';
+import { experienceStarted } from '../state/experience.js';
 
 // Hoe fel een banner oplicht
 const GLOED_HOVER = 0.25; // muis erover
@@ -105,6 +106,12 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
 
   // Hover: handje tonen en de banner zacht laten oplichten (alleen als hij vrij is)
   canvas.addEventListener('pointermove', (event) => {
+    if (!experienceStarted.value) {
+      hoverJaar = null;
+      canvas.style.cursor = '';
+      updateGloed();
+      return;
+    }
     const jaar = zoekJaar(event);
     hoverJaar = jaar && isUnlocked(jaar) ? jaar : null;
     canvas.style.cursor = hoverJaar ? 'pointer' : '';
@@ -121,6 +128,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
 
   // ...en bij loslaten alleen een jaar kiezen als er niet gesleept werd en het jaar vrij is
   canvas.addEventListener('pointerup', (event) => {
+    if (!experienceStarted.value) return;
     const afstand = Math.hypot(event.clientX - startX, event.clientY - startY);
     if (afstand > MAX_SLEEP) return;
 
