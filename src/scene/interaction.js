@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import { watch } from 'vue';
 import { selectedYear, selectYear } from '../state/selection.js';
-import { unlockedYears, isUnlocked, unlockNextYear } from '../state/progress.js';
-import { experienceStarted } from '../state/experience.js';
+import { unlockedYears, isUnlocked, unlockNextYear, pauzeFase } from '../state/progress.js';
 
 // Hoe fel een banner oplicht
 const GLOED_HOVER = 0.25; // muis erover
@@ -45,6 +44,11 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   }
 
   let hoverJaar = null;
+
+  // Kan de bezoeker op deze banner klikken? Vrij, en niet tijdens de pauze (#33)
+  function isKlikbaar(jaar) {
+    return Boolean(jaar) && isUnlocked(jaar) && pauzeFase.value !== 'bezig';
+  }
 
   // Schiet een onzichtbare straal van de camera door de muis en kijkt welke banner hij raakt.
   // Geeft het jaar van die banner terug, of null als er niets geraakt wordt.
@@ -104,7 +108,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     requestAnimationFrame(stap);
   }
 
-  // Hover: handje tonen en de banner zacht laten oplichten (alleen als hij vrij is)
+  // Hover: handje tonen en de banner zacht laten oplichten (alleen als hij klikbaar is)
   canvas.addEventListener('pointermove', (event) => {
     if (!experienceStarted.value) {
       hoverJaar = null;
@@ -113,7 +117,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
       return;
     }
     const jaar = zoekJaar(event);
-    hoverJaar = jaar && isUnlocked(jaar) ? jaar : null;
+    hoverJaar = isKlikbaar(jaar) ? jaar : null;
     canvas.style.cursor = hoverJaar ? 'pointer' : '';
     updateGloed();
   });
@@ -126,14 +130,14 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     startY = event.clientY;
   });
 
-  // ...en bij loslaten alleen een jaar kiezen als er niet gesleept werd en het jaar vrij is
+  // ...en bij loslaten alleen een jaar kiezen als er niet gesleept werd en de banner klikbaar is
   canvas.addEventListener('pointerup', (event) => {
     if (!experienceStarted.value) return;
     const afstand = Math.hypot(event.clientX - startX, event.clientY - startY);
     if (afstand > MAX_SLEEP) return;
 
     const jaar = zoekJaar(event);
-    if (jaar && isUnlocked(jaar)) {
+    if (isKlikbaar(jaar)) {
       selectYear(jaar);
       unlockNextYear(jaar); // de volgende banner komt vrij
     }
@@ -142,7 +146,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   // Verandert het gekozen jaar (ook later vanuit Vue), dan past de gloed zich aan
   watch(selectedYear, updateGloed);
 
-  // Komt er een nieuw jaar vrij (ook later vanuit de pauze), dan krijgt die banner een fade-in
+  // Komt er een nieuw jaar vrij (ook na de pauze), dan krijgt die banner een fade-in
   watch(unlockedYears, (nieuw, oud) => {
     for (const jaar of nieuw) {
       if (!oud.includes(jaar)) {

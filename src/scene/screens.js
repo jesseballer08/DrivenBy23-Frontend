@@ -1,7 +1,9 @@
 import * as THREE from 'three';
 import { watch } from 'vue';
 import { years } from '../data/years.js';
+import { pause } from '../data/pause.js';
 import { selectedYear, statsOpen } from '../state/selection.js';
+import { pauzeFase } from '../state/progress.js';
 
 // Het middenstuk van elk scherm in de arena (opgemeten in het 3D-model)
 const SCHERM_BREEDTE = 9.6;
@@ -83,6 +85,45 @@ function maakLeeg(ctx, canvas) {
   ctx.textBaseline = 'middle';
 }
 
+// Tekent een grote titel met een kleinere tekst eronder (gebruikt voor de pauze)
+function tekenTitel(scherm, titel, ondertitel, titelKleur) {
+  const ctx = scherm.canvas.getContext('2d');
+  const { width, height } = scherm.canvas;
+  const maxBreedte = width - MARGE * 2;
+
+  maakLeeg(ctx, scherm.canvas);
+
+  ctx.fillStyle = titelKleur;
+  zetPassendeLetter(ctx, titel, 150, 40, maxBreedte);
+  ctx.fillText(titel, width / 2, ondertitel ? height * 0.4 : height / 2);
+
+  if (ondertitel) {
+    ctx.fillStyle = WIT;
+    zetPassendeLetter(ctx, ondertitel, 80, 30, maxBreedte);
+    ctx.fillText(ondertitel, width / 2, height * 0.78);
+  }
+
+  scherm.texture.needsUpdate = true;
+}
+
+// Tekent meerdere korte regels onder elkaar (gebruikt voor de pauze)
+function tekenRegels(scherm, regels) {
+  const ctx = scherm.canvas.getContext('2d');
+  const { width, height } = scherm.canvas;
+  const maxBreedte = width - MARGE * 2;
+
+  maakLeeg(ctx, scherm.canvas);
+  ctx.fillStyle = WIT;
+
+  regels.forEach((regel, i) => {
+    const y = (height * (i + 1)) / (regels.length + 1); // gelijk verdeeld over de hoogte
+    zetPassendeLetter(ctx, regel, 64, 28, maxBreedte);
+    ctx.fillText(regel, width / 2, y);
+  });
+
+  scherm.texture.needsUpdate = true;
+}
+
 // Tekent het linkerscherm: jaartal en Engelse titel
 function tekenLinks(scherm, jaar) {
   const ctx = scherm.canvas.getContext('2d');
@@ -148,7 +189,7 @@ function tekenRechts(scherm, jaar, toonStat, zichtbaarheid = 1) {
   scherm.texture.needsUpdate = true;
 }
 
-// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar en de stats-knop
+// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar, de stats-knop en de pauze
 export function createScreens() {
   const groep = new THREE.Group();
   groep.name = 'schermen';
@@ -174,6 +215,21 @@ export function createScreens() {
   // Tekent beide schermen meteen, zonder animatie
   function tekenAlles() {
     stopFade();
+
+    // Tijdens de pauze (#33): het verhaal van 1993 tot 1995
+    if (pauzeFase.value === 'bezig') {
+      tekenTitel(links, pause.title, pause.subtitle, ROOD);
+      tekenRegels(rechts, pause.lines);
+      return;
+    }
+
+    // Net na de pauze: "I'M BACK."
+    if (pauzeFase.value === 'terug') {
+      tekenTitel(links, pause.comebackTitle, null, ROOD);
+      tekenTitel(rechts, pause.comebackText, null, WIT);
+      return;
+    }
+
     const jaar = huidigJaar();
     tekenLinks(links, jaar);
     tekenRechts(rechts, jaar, statsOpen.value);
@@ -199,6 +255,7 @@ export function createScreens() {
   tekenAlles(); // meteen iets tonen bij het opstarten
   watch(selectedYear, tekenAlles); // opnieuw tekenen bij elke klik op een banner
   watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // knop "SEE THE STATS"
+  watch(pauzeFase, tekenAlles); // de pauze begint of eindigt
 
   return groep;
 }

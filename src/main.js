@@ -7,15 +7,16 @@ import { loadArena } from './scene/arena.js';
 import {
   applyBullsColors,
   createCourtText,
-  createCenterNumber,
   createMirroredLights,
   createRoof,
 } from './scene/bullsStyle.js';
+import { createCenterNumber } from './scene/centerNumber.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { createBanners } from './scene/banners.js';
 import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
+import { setupPause } from './scene/pause.js';
 import { addLights } from './scene/lights.js';
 import { arenaLoadStatus, arenaLoadError, setArenaRetryHandler, experienceStarted } from './state/experience.js';
 import { watch } from 'vue';
@@ -55,7 +56,6 @@ async function addArena() {
     loadedExtras.add(
       createMirroredLights(arena), // lampenrekken ook aan de andere kant
       createCourtText(),
-      createCenterNumber(),
       createRoof()
     );
     scene.add(loadedExtras);
@@ -76,6 +76,10 @@ async function addArena() {
 setArenaRetryHandler(() => addArena());
 addArena();
 
+// Rugnummer in de middencirkel (verandert tijdens de pauze van #33)
+const middenNummer = createCenterNumber();
+scene.add(middenNummer);
+
 // De zes kampioensbanners, klikbaar gemaakt met een Raycaster
 const banners = createBanners();
 scene.add(banners);
@@ -84,7 +88,12 @@ setupBannerInteraction({ camera, renderer, banners });
 // De twee schermen in de arena: links jaartal en titel, rechts de stat
 scene.add(createScreens());
 
-addLights(scene);
+// Lichten (bewaard, zodat de pauze ze kan dimmen)
+const lichten = addLights(scene);
+
+// De pauze tussen 1993 en 1996: licht dimmen, 23 → 45, en terug na een klik
+setupPause({ camera, renderer, middenNummer, lichten });
+
 camera.fov = 65;
 camera.updateProjectionMatrix();
 camera.position.set(-18, 15, 0);

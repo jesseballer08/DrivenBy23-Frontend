@@ -72,13 +72,6 @@ const TEKST_DIEPTE = 3; // in meter
 const TEKST_ROOD = '#ce1141';
 const TEKST_RAND = '#000000';
 
-// Rugnummer 23 in de middencirkel
-const NUMMER = '23';
-const NUMMER_STRAAL = 2.3; // in meter (de witte middencirkel op het veld is 1,83 m)
-const NUMMER_HOOGTE_Y = 0.19; // net boven de veldlijnen
-const NUMMER_LETTER = 580; // grootte van de cijfers in pixels op het canvas
-const NUMMER_RAND = 48; // dikte van de witte rand rond de cijfers
-
 // Kijkt of een pixel (bijna) dezelfde kleur heeft als een kleur uit de lijst
 function isZelfdeKleur(data, i, kleur) {
   return (
@@ -276,47 +269,4 @@ export function createCourtText() {
   vlak.name = 'veld-tekst';
 
   return vlak;
-}
-
-// Maakt een rode cirkel met rugnummer 23 in de middencirkel van het veld
-export function createCenterNumber() {
-  const canvas = document.createElement('canvas');
-  canvas.width = 1024;
-  canvas.height = 1024;
-  const ctx = canvas.getContext('2d');
-  const midden = canvas.width / 2;
-
-  // Witte buitenrand (het hele canvas), daarbinnen de rode cirkel
-  ctx.fillStyle = '#ffffff';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-  ctx.beginPath();
-  ctx.arc(midden, midden, midden - 36, 0, Math.PI * 2);
-  ctx.fillStyle = TEKST_ROOD;
-  ctx.fill();
-
-  // Het nummer in sportletters-stijl: dikke zwarte cijfers met een witte rand
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'middle';
-  ctx.lineJoin = 'miter'; // scherpe hoeken, zoals op een rugnummer
-  ctx.font = `900 ${NUMMER_LETTER}px "Arial Black", Impact, Arial, sans-serif`;
-  const y = midden + 20; // iets lager, zodat het nummer optisch in het midden staat
-
-  ctx.lineWidth = NUMMER_RAND;
-  ctx.strokeStyle = '#ffffff';
-  ctx.strokeText(NUMMER, midden, y); // witte rand
-
-  ctx.fillStyle = '#000000';
-  ctx.fillText(NUMMER, midden, y); // de cijfers zelf
-
-  const texture = new THREE.CanvasTexture(canvas);
-  texture.colorSpace = THREE.SRGBColorSpace;
-
-  // CircleGeometry: een ronde schijf, zodat alleen de cirkel zichtbaar is
-  const materiaal = new THREE.MeshStandardMaterial({ map: texture });
-  const schijf = new THREE.Mesh(new THREE.CircleGeometry(NUMMER_STRAAL, 64), materiaal);
-  legPlatOpVloer(schijf, 0, NUMMER_HOOGTE_Y, 0);
-  schijf.name = 'middencirkel-23';
-
-  return schijf;
 }
