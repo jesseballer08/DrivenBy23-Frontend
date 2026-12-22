@@ -1,4 +1,5 @@
 import { ref } from 'vue';
+import { sluitPauzeAf } from './progress.js';
 
 // Het jaar dat de bezoeker gekozen heeft (null = nog niets gekozen).
 // De 3D-scène en de Vue-interface gebruiken allebei deze ene waarde,
@@ -11,9 +12,10 @@ export const statsOpen = ref(false);
 
 // Kiest een jaar, bijvoorbeeld na een klik op een banner
 export function selectYear(year) {
-  // Een ander jaar: de stats gaan weer dicht
+  // Een ander jaar: de stats gaan weer dicht en "I'M BACK." verdwijnt
   if (year !== selectedYear.value) {
     statsOpen.value = false;
+    sluitPauzeAf();
   }
   selectedYear.value = year;
 }
