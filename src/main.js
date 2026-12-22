@@ -19,6 +19,7 @@ import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
 import { setupPassChallenge } from './scene/passChallenge.js';
 import { setupShotChallenge } from './scene/shotChallenge.js';
+import { setupScoreChallenge } from './scene/scoreChallenge.js';
 import { addLights } from './scene/lights.js';
 import { createFirstPersonControls } from './scene/firstPerson.js';
 import {
@@ -109,6 +110,7 @@ setupPause({ camera, renderer, middenNummer, lichten });
 // Opdrachten voor de stats (#34). Na de banners, zodat hun richtpunt voorrang krijgt.
 setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar Paxson
 setupShotChallenge({ scene, camera, renderer }); // 1992: zes driepunters
+setupScoreChallenge({ scene, camera, renderer }); // 1993: 41 punten tegen de klok
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
