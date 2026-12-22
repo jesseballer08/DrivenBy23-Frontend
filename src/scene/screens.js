@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { watch } from 'vue';
 import { years } from '../data/years.js';
-import { selectedYear } from '../state/selection.js';
+import { selectedYear, statsOpen } from '../state/selection.js';
 
 // Het middenstuk van elk scherm in de arena (opgemeten in het 3D-model)
 const SCHERM_BREEDTE = 9.6;
@@ -16,9 +16,13 @@ const CANVAS_BREEDTE = 1040;
 const CANVAS_HOOGTE = Math.round(CANVAS_BREEDTE * (SCHERM_HOOGTE / SCHERM_BREEDTE));
 const MARGE = 60; // ruimte links en rechts van de tekst
 
-// Teksten als er nog geen banner gekozen is
-const START_LINKS = 'DRIVEN BY 23';
-const START_RECHTS = 'CHOOSE A BANNER';
+// Teksten op de schermen
+const START_LINKS = 'DRIVEN BY 23'; // nog geen jaar gekozen
+const START_RECHTS = 'CHOOSE A BANNER'; // nog geen jaar gekozen
+const WACHT_RECHTS = 'PRESS "SEE THE STATS"'; // jaar gekozen, stats nog dicht
+
+// Hoe lang de fade-in van de stat duurt (in milliseconden)
+const STAT_FADE_DUUR = 800;
 
 // Kleuren
 const ROOD = '#ce1141';
@@ -72,6 +76,7 @@ function createScherm(kant) {
 
 // Maakt het canvas zwart en zet de tekst klaar om gecentreerd te tekenen
 function maakLeeg(ctx, canvas) {
+  ctx.globalAlpha = 1;
   ctx.fillStyle = ZWART;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.textAlign = 'center';
@@ -105,8 +110,11 @@ function tekenLinks(scherm, jaar) {
   scherm.texture.needsUpdate = true; // Three.js laten weten dat het canvas veranderd is
 }
 
-// Tekent het rechterscherm: de stat met Engelse uitleg
-function tekenRechts(scherm, jaar) {
+// Tekent het rechterscherm.
+// - geen jaar: CHOOSE A BANNER
+// - jaar, maar stats dicht: PRESS "SEE THE STATS"
+// - stats open: de stat met Engelse uitleg; zichtbaarheid (0 tot 1) zorgt voor de fade-in
+function tekenRechts(scherm, jaar, toonStat, zichtbaarheid = 1) {
   const ctx = scherm.canvas.getContext('2d');
   const { width, height } = scherm.canvas;
   const midden = width / 2;
@@ -118,7 +126,13 @@ function tekenRechts(scherm, jaar) {
     ctx.fillStyle = WIT;
     zetPassendeLetter(ctx, START_RECHTS, 110, 40, maxBreedte);
     ctx.fillText(START_RECHTS, midden, height / 2);
+  } else if (!toonStat) {
+    ctx.fillStyle = GRIJS;
+    zetPassendeLetter(ctx, WACHT_RECHTS, 80, 32, maxBreedte);
+    ctx.fillText(WACHT_RECHTS, midden, height / 2);
   } else {
+    ctx.globalAlpha = zichtbaarheid; // 0 = onzichtbaar, 1 = helemaal zichtbaar
+
     ctx.fillStyle = WIT;
     ctx.font = 'bold 180px Arial, sans-serif';
     ctx.fillText(formatGetal(jaar.stat.value), midden, height * 0.38);
@@ -127,12 +141,14 @@ function tekenRechts(scherm, jaar) {
     ctx.fillStyle = GRIJS;
     zetPassendeLetter(ctx, uitleg, 72, 30, maxBreedte);
     ctx.fillText(uitleg, midden, height * 0.8);
+
+    ctx.globalAlpha = 1;
   }
 
   scherm.texture.needsUpdate = true;
 }
 
-// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar
+// Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar en de stats-knop
 export function createScreens() {
   const groep = new THREE.Group();
   groep.name = 'schermen';
@@ -141,14 +157,48 @@ export function createScreens() {
   const rechts = createScherm(1);
   groep.add(links.vlak, rechts.vlak);
 
+  let fadeId = null; // nummer van de lopende fade-in (om hem te kunnen stoppen)
+
+  function huidigJaar() {
+    return years.find((item) => item.year === selectedYear.value) ?? null;
+  }
+
+  // Stopt een fade-in die nog bezig is (bijvoorbeeld als de bezoeker snel een ander jaar kiest)
+  function stopFade() {
+    if (fadeId !== null) {
+      cancelAnimationFrame(fadeId);
+      fadeId = null;
+    }
+  }
+
+  // Tekent beide schermen meteen, zonder animatie
   function tekenAlles() {
-    const jaar = years.find((item) => item.year === selectedYear.value) ?? null;
+    stopFade();
+    const jaar = huidigJaar();
     tekenLinks(links, jaar);
-    tekenRechts(rechts, jaar);
+    tekenRechts(rechts, jaar, statsOpen.value);
+  }
+
+  // Laat de stat op het rechterscherm langzaam verschijnen
+  function fadeInStat() {
+    stopFade();
+    const jaar = huidigJaar();
+    if (!jaar) return;
+
+    const start = performance.now();
+
+    function stap(nu) {
+      const voortgang = Math.min((nu - start) / STAT_FADE_DUUR, 1); // van 0 tot 1
+      tekenRechts(rechts, jaar, true, voortgang);
+      fadeId = voortgang < 1 ? requestAnimationFrame(stap) : null;
+    }
+
+    fadeId = requestAnimationFrame(stap);
   }
 
   tekenAlles(); // meteen iets tonen bij het opstarten
   watch(selectedYear, tekenAlles); // opnieuw tekenen bij elke klik op een banner
+  watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // knop "SEE THE STATS"
 
   return groep;
 }
