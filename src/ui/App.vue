@@ -9,6 +9,13 @@ import {
 } from '../state/selection.js';
 import { pauzeFase, startPauze } from '../state/progress.js';
 import { heeftGelopen, muisVast, richtpuntActief } from '../state/movement.js';
+import {
+  ziek,
+  meterZichtbaar,
+  meterPositie,
+  meterZoneStart,
+  meterZoneBreedte,
+} from '../state/flu.js';
 import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
 import { experienceStarted } from '../state/experience.js';
@@ -26,6 +33,9 @@ const huidigeUitdaging = computed(
 <template>
   <!-- Startscherm (#26): zichtbaar tot de bezoeker de arena betreedt -->
   <StartScreen v-if="!experienceStarted" />
+
+  <!-- Ziek zijn (#34, 1997): wazige, donkere randen; het midden blijft scherp -->
+  <div v-if="experienceStarted && ziek > 0" class="ziek" :style="{ opacity: ziek }"></div>
 
   <!-- Besturing (#49): uitleg bovenaan in het midden -->
   <Transition name="fade" mode="out-in">
@@ -46,6 +56,20 @@ const huidigeUitdaging = computed(
     class="richtpunt"
     :class="{ actief: richtpuntActief }"
   ></div>
+
+  <!-- Timing-meter (#34, 1997): klik als het witte streepje in het groen staat -->
+  <Transition name="fade">
+    <div v-if="experienceStarted && meterZichtbaar" class="meter">
+      <p class="meter-tekst">CLICK IN THE GREEN!</p>
+      <div class="meter-balk">
+        <div
+          class="meter-zone"
+          :style="{ left: meterZoneStart * 100 + '%', width: meterZoneBreedte * 100 + '%' }"
+        ></div>
+        <div class="meter-streep" :style="{ left: meterPositie * 100 + '%' }"></div>
+      </div>
+    </div>
+  </Transition>
 
   <!-- Onderaan staat altijd maar één ding, afhankelijk van waar de bezoeker is.
        Pas zichtbaar als het startscherm weg is. -->
@@ -155,6 +179,65 @@ const huidigeUitdaging = computed(
 .richtpunt.actief {
   background: #ce1141;
   transform: scale(1.6);
+}
+
+/* Ziek zijn (#34, 1997): de randen worden wazig en groenig-donker, het midden blijft scherp */
+.ziek {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: radial-gradient(circle at center, transparent 30%, rgba(25, 35, 0, 0.6) 100%);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
+  mask-image: radial-gradient(circle at center, transparent 22%, black 70%);
+  -webkit-mask-image: radial-gradient(circle at center, transparent 22%, black 70%);
+}
+
+/* Timing-meter (#34, 1997): boven de hint onderaan */
+.meter {
+  position: absolute;
+  z-index: 3;
+  bottom: 5rem;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(360px, 80vw);
+  text-align: center;
+  font-family: Arial, sans-serif;
+  font-weight: bold;
+  color: #fff;
+}
+
+.meter-tekst {
+  margin: 0 0 0.4rem;
+  font-size: 0.85rem;
+  letter-spacing: 0.08em;
+  text-shadow: 0 0 4px #000;
+}
+
+.meter-balk {
+  position: relative;
+  height: 22px;
+  border: 2px solid #fff;
+  border-radius: 4px;
+  background: rgba(0, 0, 0, 0.6);
+  overflow: hidden;
+}
+
+.meter-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  background: #2ecc40;
+}
+
+.meter-streep {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  margin-left: -2px;
+  background: #fff;
+  box-shadow: 0 0 6px #fff;
 }
 
 /* Knoppen in Bulls-rood. #app laat klikken door naar de 3D-scène, de knoppen zelf niet. */
