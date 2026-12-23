@@ -20,6 +20,9 @@ export const afsluitingActief = computed(() => selectedYear.value === laatsteJaa
 export const bannersInBeeld = ref(false);
 export const momentYear = ref(null);
 
+// Pas na bevestiging van de API mogen beide schermen deze boodschap tonen.
+export const savedMessage = ref(null);
+
 export function kiesMoment(year) {
   if (!bannersInBeeld.value || momentYear.value !== null) return;
   if (years.some((item) => item.year === year)) {
