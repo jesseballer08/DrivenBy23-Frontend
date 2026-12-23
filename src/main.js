@@ -22,6 +22,7 @@ import { setupShotChallenge } from './scene/shotChallenge.js';
 import { setupScoreChallenge } from './scene/scoreChallenge.js';
 import { setupHoldChallenge } from './scene/holdChallenge.js';
 import { setupFluChallenge } from './scene/fluChallenge.js';
+import { setupLastShotChallenge } from './scene/lastShotChallenge.js';
 import { addLights } from './scene/lights.js';
 import { createLightControl } from './scene/lightControl.js';
 import { createFirstPersonControls } from './scene/firstPerson.js';
@@ -111,12 +112,13 @@ const licht = createLightControl(lichten);
 // De pauze tussen 1993 en 1996: licht dimmen, 23 → 45, en terug na een klik
 setupPause({ camera, renderer, middenNummer, licht });
 
-// Opdrachten voor de stats (#34). Na de banners, zodat hun richtpunt voorrang krijgt.
+// Opdrachten voor de stats (#34, #35). Na de banners, zodat hun richtpunt voorrang krijgt.
 setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar Paxson
 setupShotChallenge({ scene, camera, renderer }); // 1992: zes driepunters
 setupScoreChallenge({ scene, camera, renderer }); // 1993: 41 punten tegen de klok
 setupHoldChallenge({ scene, camera, renderer, middenNummer, licht }); // 1996: 72 zeges
 const griep = setupFluChallenge({ scene, camera, renderer }); // 1997: ziek 38 punten scoren
+setupLastShotChallenge({ scene, camera, renderer }); // 1998: steal en het laatste shot
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
