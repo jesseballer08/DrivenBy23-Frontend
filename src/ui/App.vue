@@ -8,9 +8,8 @@ import {
   statsOpen,
   uitdagingBezig,
   uitdagingMelding,
-  openStats,
 } from '../state/selection.js';
-import { pauzeFase, startPauze } from '../state/progress.js';
+import { pauzeFase } from '../state/progress.js';
 import { heeftGelopen, muisVast, richtpuntActief } from '../state/movement.js';
 import {
   ziek,
@@ -109,27 +108,19 @@ const huidigeUitdaging = computed(
         {{ uitdagingMelding || huidigeUitdaging.hint }}
       </p>
 
-      <!-- Jaar gekozen, stats nog dicht -->
-      <button
-        v-else-if="!statsOpen"
-        key="stats"
-        type="button"
-        class="onderaan knop"
-        @click="openStats"
-      >
-        SEE THE STATS
-      </button>
+      <!-- Jaar gekozen, stats nog dicht: de knop hangt tussen de banners (arenaButton.js) -->
+      <p v-else-if="!statsOpen" key="stats" class="onderaan hint">
+        AIM AT SEE THE STATS BETWEEN THE BANNERS AND CLICK
+      </p>
 
-      <!-- Na de stat van 1993: de pauze starten -->
-      <button
+      <!-- Na de stat van 1993: de knop tussen de banners start de pauze -->
+      <p
         v-else-if="selectedYear === pause.afterYear && pauzeFase === 'nog-niet'"
         key="volgende"
-        type="button"
-        class="onderaan knop"
-        @click="startPauze"
+        class="onderaan hint"
       >
-        {{ pause.startButton }}
-      </button>
+        AIM AT {{ pause.startButton }} BETWEEN THE BANNERS AND CLICK
+      </p>
     </template>
   </Transition>
 </template>
@@ -261,27 +252,6 @@ const huidigeUitdaging = computed(
   margin-left: -2px;
   background: #fff;
   box-shadow: 0 0 6px #fff;
-}
-
-/* Knoppen in Bulls-rood. #app laat klikken door naar de 3D-scène, de knoppen zelf niet. */
-.knop {
-  padding: 0.75rem 1.75rem;
-  border: 2px solid #fff;
-  background: #ce1141;
-  color: #fff;
-  font-size: 1rem;
-  cursor: pointer;
-  pointer-events: auto;
-  box-shadow: 0 0.25rem 1rem rgba(0, 0, 0, 0.5);
-}
-
-.knop:hover {
-  background: #a50d34;
-}
-
-.knop:focus-visible {
-  outline: 3px solid #fff;
-  outline-offset: 3px;
 }
 
 /* Zacht in- en uitfaden bij het wisselen */

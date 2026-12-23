@@ -160,8 +160,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
       selectYear(jaar);
       unlockNextYear(jaar); // de volgende banner komt vrij
       wisHover();
-      // Muis teruggeven, zodat de bezoeker op SEE THE STATS kan klikken
-      document.exitPointerLock();
+      // De muis blijft vast: SEE THE STATS is nu een knop in de arena (arenaButton.js)
     }
   });
 
