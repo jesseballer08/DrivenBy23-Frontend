@@ -98,7 +98,11 @@ export function createFirstPersonControls({ camera, domElement }) {
   }
 
   watch(afsluitingActief, (afsluiting) => {
-    if (!afsluiting) return;
+    if (!afsluiting) {
+      // Ook tijdens het inzoomen op een bericht kan de bezoeker opnieuw beginnen.
+      cancelAnimationFrame(beweging);
+      return;
+    }
     actief = false;
     ingedrukt.clear();
     if (document.pointerLockElement === domElement) document.exitPointerLock();
@@ -117,6 +121,7 @@ export function createFirstPersonControls({ camera, domElement }) {
 
   // Het scorebord én de zitrijen eronder moeten samen zichtbaar zijn.
   function toonScherm(scherm, klaar) {
+    if (!afsluitingActief.value) return;
     if (!scherm) return toonBanners();
     const kant = Math.sign(scherm.position.z);
     const doel = camera.clone();
@@ -180,6 +185,9 @@ export function createFirstPersonControls({ camera, domElement }) {
   // Dit gebeurt vlak na de klik op BETREED DE ARENA, dus de browser laat het toe.
   function start() {
     actief = true;
+    heeftGelopen.value = false;
+    camera.fov = 65;
+    camera.updateProjectionMatrix();
     yaw = SPAWN.yaw;
     pitch = SPAWN.pitch;
     positie.set(SPAWN.x, FLOOR_Y + EYE_HEIGHT, SPAWN.z);

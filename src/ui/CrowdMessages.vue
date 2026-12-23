@@ -1,5 +1,5 @@
 <script setup>
-import { ref } from 'vue';
+import { onBeforeUnmount, ref } from 'vue';
 import { guestMessage, momentYear, savedMessage, sending } from '../state/selection.js';
 import { messageCount, randomMessage, shownMessage } from '../state/audience.js';
 import MessageForm from './MessageForm.vue';
@@ -8,6 +8,8 @@ const reading = ref(false);
 const notice = ref('');
 let request;
 
+onBeforeUnmount(() => request?.abort());
+
 async function readAnother() {
   if (reading.value || sending.value) return;
   request = new AbortController();
@@ -15,6 +17,7 @@ async function readAnother() {
   notice.value = '';
   try {
     const message = await randomMessage(request.signal);
+    if (request.signal.aborted) return;
     if (message) {
       guestMessage.value = message;
     } else {

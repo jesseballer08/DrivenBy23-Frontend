@@ -1,6 +1,7 @@
 import { computed, ref } from 'vue';
 import { years } from '../data/years.js';
-import { isUnlocked, sluitPauzeAf, unlockNextYear } from './progress.js';
+import { experienceStarted } from './experience.js';
+import { isUnlocked, pauzeFase, sluitPauzeAf, unlockedYears, unlockNextYear } from './progress.js';
 
 // Het jaar dat de bezoeker gekozen heeft (null = nog niets gekozen).
 // De 3D-scène en de Vue-interface gebruiken allebei deze ene waarde,
@@ -67,6 +68,23 @@ function wisUitdaging() {
   uitdagingVoortgang.value = 0;
   uitdagingKlok.value = null;
   uitdagingReeks.value = null;
+}
+
+// Alleen de voortgang van deze ronde wissen. De berichten op de tribune blijven bestaan.
+export function terugNaarStart() {
+  if (!bannersInBeeld.value || sending.value) return;
+
+  bannersInBeeld.value = false;
+  guestMessage.value = null;
+  savedMessage.value = null;
+  momentYear.value = null;
+  selectedYear.value = null;
+  statsOpen.value = false;
+  uitdagingBezig.value = false;
+  wisUitdaging();
+  pauzeFase.value = 'nog-niet';
+  unlockedYears.value = [years[0].year];
+  experienceStarted.value = false;
 }
 
 // Kiest een jaar, bijvoorbeeld na een klik op een banner

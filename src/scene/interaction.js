@@ -109,6 +109,8 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     const start = performance.now();
 
     function stap(nu) {
+      // Een lopende animatie mag een banner na de herstart niet weer oplichten.
+      if (afsluitingActief.value || !isUnlocked(jaar)) return;
       const voortgang = Math.min((nu - start) / FADE_DUUR, 1); // van 0 tot 1
       const zacht = 1 - (1 - voortgang) ** 3; // begint snel en eindigt rustig (ease-out)
 
@@ -163,20 +165,20 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     }
   });
 
-  // Geen voorkeur voor 1998 tonen zodra de bezoeker zelf een moment mag kiezen.
-  watch(afsluitingActief, wisHover);
   canvas.addEventListener('pointerleave', wisHover);
-
   watch(momentWijzigbaar, wisHover);
-  watch(momentYear, (jaar) => {
+
+  // Zonder gekozen moment tonen we alle vrije jaren. Na de herstart is dat alleen 1991.
+  watch([afsluitingActief, momentYear], ([afsluiting, jaar]) => {
+    highlights.clear();
     wisHover();
+    if (!afsluiting) banners.getObjectByName('moment-spotlight')?.removeFromParent();
+
     for (const banner of bannerMeshes) {
-      if (banner.userData.year === jaar) {
-        banner.material.color.setScalar(HELDER_VRIJ);
-        belichtMoment(banner);
-      } else {
-        banner.material.color.setScalar(HELDER_OP_SLOT);
-      }
+      const gekozen = banner.userData.year === jaar;
+      const helder = jaar ? gekozen : isUnlocked(banner.userData.year);
+      banner.material.color.setScalar(helder ? HELDER_VRIJ : HELDER_OP_SLOT);
+      if (gekozen) belichtMoment(banner);
     }
   });
 

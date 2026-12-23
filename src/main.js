@@ -43,7 +43,7 @@ createApp(App).mount('#app');
 // Scene, camera en renderer aanmaken in <div id="scene">
 const container = document.querySelector('#scene');
 const { scene, camera, renderer } = createSetup(container);
-const introBasketball = createIntroBasketball();
+let introBasketball = createIntroBasketball();
 
 // De telling van Render mag het laden van de arena niet vertragen.
 const tribune = createAudienceLights(camera);
@@ -132,14 +132,13 @@ setupLastShotChallenge({ scene, camera, renderer }); // 1998: steal en het laats
 // Als laatste, zodat een klik erop niet meteen ook in een net gestarte opdracht telt.
 setupArenaButton({ scene, camera, renderer });
 
-camera.fov = 65;
-camera.updateProjectionMatrix();
-
 watch(experienceStarted, (started) => {
   renderer.domElement.classList.toggle('is-arena-active', started);
   if (started) {
     firstPerson.start(); // de bezoeker staat nu op het veld
     introBasketball.dispose();
+  } else {
+    introBasketball = createIntroBasketball();
   }
 });
 
