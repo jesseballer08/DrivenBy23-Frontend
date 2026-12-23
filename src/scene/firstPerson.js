@@ -46,8 +46,9 @@ function isVrij(x, z) {
 }
 
 // First-person besturing zoals in een game:
-// klik in de arena = muis vastzetten (cursor weg), muis bewegen = rondkijken,
+// bij het betreden van de arena zit de muis meteen vast (cursor weg), muis bewegen = rondkijken,
 // pijltjestoetsen = lopen, Esc = muis terug (dat doet de browser zelf).
+// Na Esc zet één klik in de arena de muis weer vast.
 export function createFirstPersonControls({ camera, domElement }) {
   camera.rotation.order = 'YXZ'; // eerst links/rechts draaien, dan omhoog/omlaag kijken
 
@@ -135,13 +136,17 @@ export function createFirstPersonControls({ camera, domElement }) {
   });
 
   // --- Muis vastzetten (Pointer Lock) ---
-  // Een klik in de arena zet de muis vast. Die eerste klik kiest nog niets.
-  domElement.addEventListener('click', () => {
+  // De browser staat dit alleen toe kort na een klik van de bezoeker.
+  // Lukt het niet, dan blijft de hint "CLICK THE ARENA TO LOOK AROUND" staan.
+  function vraagMuisVast() {
     if (!actief || muisVast.value) return;
     const verzoek = domElement.requestPointerLock();
-    // Chrome weigert soms als je vlak na Esc opnieuw klikt; dan gewoon nog eens klikken
+    // Chrome weigert soms (bijvoorbeeld vlak na Esc); dan gewoon nog eens klikken
     if (verzoek && typeof verzoek.catch === 'function') verzoek.catch(() => {});
-  });
+  }
+
+  // Na Esc: een klik in de arena zet de muis weer vast. Die klik kiest nog niets.
+  domElement.addEventListener('click', vraagMuisVast);
 
   // De browser laat weten wanneer de muis vast of weer vrij is (ook na Esc)
   document.addEventListener('pointerlockchange', () => {
@@ -171,7 +176,8 @@ export function createFirstPersonControls({ camera, domElement }) {
   // Venster verlaten (bijvoorbeeld met Cmd+Tab): niet blijven doorlopen
   window.addEventListener('blur', () => ingedrukt.clear());
 
-  // Zet de camera op de startplek en zet de besturing aan
+  // Zet de camera op de startplek, zet de besturing aan en de muis meteen vast.
+  // Dit gebeurt vlak na de klik op BETREED DE ARENA, dus de browser laat het toe.
   function start() {
     actief = true;
     yaw = SPAWN.yaw;
@@ -179,6 +185,7 @@ export function createFirstPersonControls({ camera, domElement }) {
     positie.set(SPAWN.x, FLOOR_Y + EYE_HEIGHT, SPAWN.z);
     camera.position.copy(positie);
     camera.rotation.set(pitch, yaw, 0);
+    vraagMuisVast();
   }
 
   // Wordt elke frame aangeroepen; delta = seconden sinds de vorige frame
