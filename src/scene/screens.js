@@ -4,12 +4,13 @@ import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
 import {
   selectedYear,
-  savedMessage,
+  momentYear,
   statsOpen,
   uitdagingBezig,
   uitdagingVoortgang,
   uitdagingKlok,
 } from '../state/selection.js';
+import { shownMessage } from '../state/audience.js';
 import { pauzeFase } from '../state/progress.js';
 
 // Het middenstuk van elk scherm in de arena (opgemeten in het 3D-model)
@@ -462,7 +463,7 @@ function tekenBoodschap(scherm, { year, text }) {
 
 // Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar, de stats-knop,
 // de opdrachten (#34, #35) en de pauze
-export function createScreens(toonScherm) {
+export function createScreens(toonScherm, toonLicht) {
   const groep = new THREE.Group();
   groep.name = 'schermen';
 
@@ -488,9 +489,9 @@ export function createScreens(toonScherm) {
   function tekenAlles() {
     stopFade();
 
-    if (savedMessage.value) {
-      tekenBoodschap(links, savedMessage.value);
-      tekenBoodschap(rechts, savedMessage.value);
+    if (shownMessage.value) {
+      tekenBoodschap(links, shownMessage.value);
+      tekenBoodschap(rechts, shownMessage.value);
       return;
     }
 
@@ -552,10 +553,23 @@ export function createScreens(toonScherm) {
   }
 
   tekenAlles(); // meteen iets tonen bij het opstarten
-  watch(savedMessage, (boodschap) => {
+  let schermInBeeld = null;
+  watch(shownMessage, (boodschap, vorige) => {
     tekenAlles();
-    // De eerste drie banners hangen links, de andere drie rechts.
-    if (boodschap) toonScherm(boodschap.year <= pause.afterYear ? links.vlak : rechts.vlak);
+    if (!boodschap) {
+      schermInBeeld = null;
+      toonLicht(null);
+      toonScherm(null); // terug naar het formulier
+    } else if (!vorige) {
+      const scherm = momentYear.value <= pause.afterYear ? links.vlak : rechts.vlak;
+      toonScherm(scherm, () => {
+        // Tijdens de camerabeweging kan de bezoeker al verder bladeren.
+        schermInBeeld = scherm;
+        toonLicht(scherm, shownMessage.value);
+      });
+    } else if (schermInBeeld) {
+      toonLicht(schermInBeeld, boodschap);
+    }
   });
   watch(selectedYear, tekenAlles); // opnieuw tekenen bij elke klik op een banner
   watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // stat verschijnt

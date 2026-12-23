@@ -5,7 +5,7 @@ import {
   selectYear,
   eindstandZichtbaar,
   afsluitingActief,
-  bannersInBeeld,
+  momentWijzigbaar,
   momentYear,
   kiesMoment,
 } from '../state/selection.js';
@@ -130,7 +130,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   // Rondkijken: staat het richtpunt op een klikbare banner? Dan licht die zacht op
   canvas.addEventListener('pointermove', (event) => {
     if (afsluitingActief.value) {
-      if (!bannersInBeeld.value || momentYear.value !== null) return;
+      if (!momentWijzigbaar.value) return;
       hoverJaar = zoekJaar(event);
       canvas.style.cursor = hoverJaar ? 'pointer' : '';
       updateGloed();
@@ -150,7 +150,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   // Een klik kiest in de afsluiting één moment, tijdens het verhaal opent hij een jaar.
   canvas.addEventListener('pointerup', (event) => {
     if (afsluitingActief.value) {
-      if (event.button === 0 && momentYear.value === null) kiesMoment(zoekJaar(event));
+      if (event.button === 0 && momentWijzigbaar.value) kiesMoment(zoekJaar(event));
       return;
     }
     if (!experienceStarted.value || !muisVast.value) return;
@@ -169,10 +169,12 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   watch(afsluitingActief, wisHover);
   canvas.addEventListener('pointerleave', wisHover);
 
+  watch(momentWijzigbaar, wisHover);
   watch(momentYear, (jaar) => {
     wisHover();
     for (const banner of bannerMeshes) {
       if (banner.userData.year === jaar) {
+        banner.material.color.setScalar(HELDER_VRIJ);
         belichtMoment(banner);
       } else {
         banner.material.color.setScalar(HELDER_OP_SLOT);

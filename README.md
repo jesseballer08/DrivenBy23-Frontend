@@ -22,13 +22,13 @@ Je hebt [Node.js](https://nodejs.org) nodig.
     cp .env.example .env
     npm run dev
 
-Open daarna http://localhost:5173 in je browser.
+Open daarna http://localhost:5173 in je browser. Gebruik dit adres voor CORS. Ook lokaal worden verzonden boodschappen op Render bewaard en zijn ze zichtbaar voor andere bezoekers.
 
 ## Omgevingsvariabelen
 
 | Variabele | Waarvoor | Lokaal | Online (Vercel) |
 |---|---|---|---|
-| `VITE_API_URL` | Adres van de backend | `http://localhost:3000` | `https://drivenby23-api.onrender.com` |
+| `VITE_API_URL` | Adres van de backend | `https://drivenby23-api.onrender.com` | `https://drivenby23-api.onrender.com` |
 
 - Kopieer `.env.example` naar `.env` en pas de waarde aan als dat nodig is.
 - `.env` staat in `.gitignore` en komt nooit in git.

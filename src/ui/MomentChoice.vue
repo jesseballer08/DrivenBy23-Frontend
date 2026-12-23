@@ -1,39 +1,42 @@
 <script setup>
 import { computed } from 'vue';
 import { years } from '../data/years.js';
-import { kiesMoment, momentYear, savedMessage } from '../state/selection.js';
-import MessageForm from './MessageForm.vue';
+import { guestMessage, kiesMoment, momentWijzigbaar, momentYear, savedMessage } from '../state/selection.js';
+import { shownMessage } from '../state/audience.js';
+import CrowdMessages from './CrowdMessages.vue';
 
 const laatsteJaar = years.at(-1);
-const moment = computed(() => years.find((item) => item.year === momentYear.value));
+const moment = computed(() => years.find((item) => item.year === (shownMessage.value?.year ?? momentYear.value)));
 </script>
 
 <template>
-  <section class="afsluiting" :class="{ gekozen: moment }" aria-labelledby="moment-vraag" lang="en">
+  <section class="afsluiting" :class="{ gekozen: moment, lezen: shownMessage }" aria-labelledby="moment-vraag" lang="en">
     <header aria-live="polite">
-      <p v-if="savedMessage">Message saved</p>
+      <p v-if="guestMessage">From the stands</p>
+      <p v-else-if="savedMessage">Message saved</p>
       <p v-else-if="moment">Your moment</p>
       <p v-else>{{ laatsteJaar.year }} · {{ laatsteJaar.stat.value }} {{ laatsteJaar.stat.labelEn }}</p>
       <h2 id="moment-vraag" v-if="moment"><span>{{ moment.year }}</span> {{ moment.bannerTitle }}</h2>
       <h2 id="moment-vraag" v-else>Which moment stayed with <span>you?</span></h2>
     </header>
 
-    <div v-if="!moment" class="keuze">
-      <p>Click a banner or choose a year</p>
-      <div class="jaren">
+    <div v-if="!shownMessage" class="keuze">
+      <p v-if="!moment">Click a banner or choose a year</p>
+      <div class="jaren" role="group" aria-label="Choose your banner">
         <button
           v-for="jaar in years"
           :key="jaar.year"
           type="button"
           :aria-label="jaar.year + ' ' + jaar.bannerTitle"
+          :aria-pressed="momentYear === jaar.year"
+          :disabled="!momentWijzigbaar"
           @click="kiesMoment(jaar.year)"
         >
           {{ jaar.year }}
         </button>
       </div>
     </div>
-    <MessageForm v-else-if="!savedMessage" :year="moment.year" />
-    <p v-else class="boodschap" role="status">{{ savedMessage.text }}</p>
+    <CrowdMessages v-if="moment" />
   </section>
 </template>
 
@@ -75,24 +78,24 @@ h2 span {
   padding-block: clamp(0.75rem, 5vh, 3.5rem) clamp(0.5rem, 3vh, 2rem);
 }
 
-.boodschap {
-  max-width: 40rem;
-  padding: 0.6rem 1rem;
-  font-size: 1rem;
-  text-transform: none;
-  letter-spacing: normal;
-  overflow-wrap: anywhere;
-  background: #000c;
+.afsluiting.lezen {
+  padding-top: 3vh;
+  background: linear-gradient(#000c, transparent 22%, transparent 73%, #000 100%);
 }
 
-@media (min-width: 800px), (max-height: 520px) {
-  /* Houd de tekst beschikbaar voor schermlezers zonder het scorebord te bedekken. */
-  .boodschap {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
+.lezen h2 {
+  font-size: min(8vw, 6vh);
+}
+
+@media (max-aspect-ratio: 3/4) {
+  .afsluiting.lezen {
+    background: linear-gradient(#000c, transparent 30%, transparent 60%, #000d 82%, #000);
+  }
+}
+
+@media (max-height: 520px) {
+  .afsluiting.gekozen {
+    padding-block: 1.5vh;
   }
 }
 
@@ -114,10 +117,27 @@ button {
   font: bold clamp(0.8rem, 1.5vw, 1rem) Arial, sans-serif;
 }
 
-button:hover,
-button:focus-visible {
+button:hover:enabled,
+button:focus-visible,
+button[aria-pressed="true"] {
   background: #ce1141;
   border-color: #fff;
+}
+
+.gekozen .keuze {
+  margin-bottom: auto;
+}
+
+.gekozen .jaren {
+  display: flex;
+  margin-top: clamp(0.35rem, 1.8vh, 1.25rem);
+}
+
+.gekozen button {
+  width: min(13.5vw, 4rem);
+  min-height: clamp(32px, 5vh, 44px);
+  padding: 0.35rem 0;
+  font-size: 0.8rem;
 }
 
 @media (max-aspect-ratio: 3/4) {

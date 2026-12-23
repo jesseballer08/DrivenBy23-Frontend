@@ -13,6 +13,8 @@ import {
 import { createCenterNumber } from './scene/centerNumber.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
+import { createAudienceLights } from './scene/audienceLights.js';
+import { loadAudience } from './state/audience.js';
 import { createBanners } from './scene/banners.js';
 import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
@@ -41,6 +43,11 @@ createApp(App).mount('#app');
 const container = document.querySelector('#scene');
 const { scene, camera, renderer } = createSetup(container);
 const introBasketball = createIntroBasketball();
+
+// De telling van Render mag het laden van de arena niet vertragen.
+const tribune = createAudienceLights(camera);
+scene.add(tribune.groep);
+loadAudience();
 
 // First person: muis vastzetten om rond te kijken, pijltjestoetsen om te lopen (#49)
 const firstPerson = createFirstPersonControls({ camera, domElement: renderer.domElement });
@@ -103,7 +110,7 @@ scene.add(banners);
 setupBannerInteraction({ camera, renderer, banners });
 
 // De twee schermen in de arena: links jaartal en titel, rechts de stat
-scene.add(createScreens(firstPerson.toonScherm));
+scene.add(createScreens(firstPerson.toonScherm, tribune.toonLicht));
 
 // Lichten, en één gedeelde regeling om ze te dimmen (pauze en 1996)
 const lichten = addLights(scene);
