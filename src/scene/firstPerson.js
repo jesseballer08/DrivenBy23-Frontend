@@ -64,7 +64,10 @@ export function createFirstPersonControls({ camera, domElement }) {
 
   let kijkhoek = bannerKijkhoek;
 
+  let beweging;
+
   function beweegCamera(doel, klaar) {
+    cancelAnimationFrame(beweging);
     const beginPositie = camera.position.clone();
     const beginRotatie = camera.quaternion.clone();
     const beginKijkhoek = camera.fov;
@@ -80,7 +83,7 @@ export function createFirstPersonControls({ camera, domElement }) {
       camera.updateMatrixWorld();
 
       if (t < 1) {
-        requestAnimationFrame(stap);
+        beweging = requestAnimationFrame(stap);
       } else {
         klaar?.();
       }
@@ -89,7 +92,7 @@ export function createFirstPersonControls({ camera, domElement }) {
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       stap(starttijd + OVERGANG_DUUR);
     } else {
-      requestAnimationFrame(stap);
+      beweging = requestAnimationFrame(stap);
     }
   }
 
@@ -98,26 +101,31 @@ export function createFirstPersonControls({ camera, domElement }) {
     actief = false;
     ingedrukt.clear();
     if (document.pointerLockElement === domElement) document.exitPointerLock();
+    toonBanners();
+  });
+
+  function toonBanners() {
+    kijkhoek = bannerKijkhoek;
     const doel = camera.clone();
     doel.position.set(-9, 9.5, 0);
     doel.lookAt(11, 12.65, 0);
     beweegCamera(doel, () => {
       bannersInBeeld.value = true;
     });
-  });
+  }
 
-  // Recht voor het gekantelde scherm, boven de basket. Houd de hele zin in beeld.
-  function toonScherm(scherm) {
-    const afstand = 8;
+  // Het scorebord én de zitrijen eronder moeten samen zichtbaar zijn.
+  function toonScherm(scherm, klaar) {
+    if (!scherm) return toonBanners();
+    const kant = Math.sign(scherm.position.z);
     const doel = camera.clone();
-    doel.position.copy(scherm.localToWorld(new THREE.Vector3(0, 0, afstand)));
-    doel.lookAt(scherm.position);
-    const { width, height } = scherm.geometry.parameters;
+    doel.position.set(0, 7.8, kant * 10);
+    doel.lookAt(0, 8.05, scherm.position.z);
     kijkhoek = () => {
-      const halveHoogte = Math.max(height * 1.25, width * 0.6 / camera.aspect);
-      return THREE.MathUtils.radToDeg(2 * Math.atan(halveHoogte / afstand));
+      const halveHoogte = Math.max(7.6, 8.9 / camera.aspect);
+      return THREE.MathUtils.radToDeg(2 * Math.atan(halveHoogte / 12.3));
     };
-    beweegCamera(doel);
+    beweegCamera(doel, klaar);
   }
 
   window.addEventListener('resize', () => {

@@ -23,8 +23,16 @@ export const momentYear = ref(null);
 // Pas na bevestiging van de API mogen beide schermen deze boodschap tonen.
 export const savedMessage = ref(null);
 
+export const guestMessage = ref(null);
+export const sending = ref(false);
+
+// De banner mag veranderen zolang de bezoeker zijn eigen zin nog schrijft.
+export const momentWijzigbaar = computed(() =>
+  bannersInBeeld.value && !sending.value && !savedMessage.value && !guestMessage.value
+);
+
 export function kiesMoment(year) {
-  if (!bannersInBeeld.value || momentYear.value !== null) return;
+  if (!momentWijzigbaar.value) return;
   if (years.some((item) => item.year === year)) {
     momentYear.value = year;
   }

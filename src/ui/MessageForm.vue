@@ -1,30 +1,26 @@
 <script setup>
 import { ref } from 'vue';
-import { savedMessage } from '../state/selection.js';
+import { savedMessage, sending } from '../state/selection.js';
+import { messagesUrl } from '../state/audience.js';
 
-const props = defineProps({ year: { type: Number, required: true } });
-const API_URL = import.meta.env.VITE_API_URL?.trim().replace(/\/+$/, '');
+const props = defineProps({ year: { type: Number, required: true }, reading: Boolean });
+const emit = defineEmits(['submitMessage']);
 const MAX_LENGTH = 140;
 const text = ref('');
-const sending = ref(false);
 const error = ref('');
 
 async function sendMessage() {
-  if (sending.value) return;
+  if (sending.value || props.reading) return;
   const message = text.value.trim();
   if (!message) {
     error.value = 'Write a message before sending.';
     return;
   }
-  if (!API_URL) {
-    error.value = 'The message service is not configured.';
-    return;
-  }
-
   sending.value = true;
+  emit('submitMessage');
   error.value = '';
   try {
-    const response = await fetch(API_URL + '/api/messages', {
+    const response = await fetch(messagesUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ text: message, year: props.year }),
@@ -74,11 +70,13 @@ async function sendMessage() {
         aria-describedby="counter feedback"
         @input="error = ''"
       />
-      <button type="submit" :disabled="sending">
+      <button type="submit" :disabled="sending || reading">
         {{ sending ? 'Sending…' : 'Send' }} <span v-if="!sending" aria-hidden="true">→</span>
       </button>
     </div>
-    <p id="feedback" role="status">{{ error }}</p>
+    <p id="feedback" role="status" :class="{ error }">
+      {{ error || 'Your message will be public in the stands.' }}
+    </p>
   </form>
 </template>
 
@@ -170,9 +168,34 @@ button:disabled {
   min-height: 1.8rem;
   padding-top: 0.5rem;
   text-transform: none;
-  color: #ffb6c5;
+  color: #e4e1e2;
   font-size: 0.95rem;
   text-shadow: 0 1px 3px #000;
+}
+
+#feedback.error {
+  color: #ffb6c5;
+}
+
+@media (max-height: 520px) {
+  .heading {
+    margin-bottom: 0.25rem;
+  }
+
+  label {
+    font-size: 1.2rem;
+  }
+
+  input, button {
+    min-height: 36px;
+    padding-block: 0.4rem;
+  }
+
+  #feedback {
+    min-height: 1.25rem;
+    padding-top: 0.25rem;
+    font-size: 0.8rem;
+  }
 }
 
 @media (max-width: 480px) {
