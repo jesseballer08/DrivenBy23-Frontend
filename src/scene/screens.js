@@ -9,6 +9,7 @@ import {
   uitdagingBezig,
   uitdagingVoortgang,
   uitdagingKlok,
+  uitdagingReeks,
 } from '../state/selection.js';
 import { shownMessage } from '../state/audience.js';
 import { pauzeFase } from '../state/progress.js';
@@ -222,9 +223,10 @@ function tekenVoortgang(scherm, uitdaging, voortgang) {
   scherm.texture.needsUpdate = true;
 }
 
-// Tekent een opdracht met een balk en een klok (#34): titel, balk die volloopt, score en klok.
+// Tekent een opdracht met een balk (#34): titel, balk die volloopt, score,
+// en rechts de klok of (bij een reeks) hoeveel de volgende treffer waard is.
 // Doel bereikt: de klaarTitel. Klok op 0:00: de tijdOpTitel.
-function tekenBalk(scherm, uitdaging, voortgang, klok) {
+function tekenBalk(scherm, uitdaging, voortgang, klok, reeks = null) {
   if (voortgang >= uitdaging.doel && uitdaging.klaarTitel) {
     tekenTitel(scherm, uitdaging.klaarTitel, uitdaging.klaarTekst, ROOD);
     return;
@@ -260,15 +262,20 @@ function tekenBalk(scherm, uitdaging, voortgang, klok) {
   ctx.strokeStyle = WIT;
   ctx.strokeRect(links, balkBoven, breedte, balkHoogte);
 
-  // Score links, klok rechts
+  // Score links; rechts de klok, of bij een reeks de waarde van de volgende treffer
   ctx.font = 'bold 80px Arial, sans-serif';
   ctx.textAlign = 'left';
   ctx.fillStyle = WIT;
   ctx.fillText(`${Math.min(voortgang, uitdaging.doel)} / ${uitdaging.doel}`, links, height * 0.8);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = klok !== null && klok <= KLOK_ROOD_VANAF ? ROOD : WIT;
-  ctx.fillText(formatKlok(klok), links + breedte, height * 0.8);
+  if (klok !== null) {
+    ctx.fillStyle = klok <= KLOK_ROOD_VANAF ? ROOD : WIT;
+    ctx.fillText(formatKlok(klok), links + breedte, height * 0.8);
+  } else if (reeks !== null) {
+    ctx.fillStyle = ROOD;
+    ctx.fillText(`NEXT +${reeks}`, links + breedte, height * 0.8);
+  }
   ctx.textAlign = 'center';
 
   scherm.texture.needsUpdate = true;
@@ -518,7 +525,13 @@ export function createScreens(toonScherm, toonLicht) {
       if (uitdaging.weergave === 'scorebord') {
         tekenScorebord(rechts, uitdaging, uitdagingVoortgang.value, uitdagingKlok.value);
       } else if (uitdaging.doel && uitdaging.weergave === 'balk') {
-        tekenBalk(rechts, uitdaging, uitdagingVoortgang.value, uitdagingKlok.value);
+        tekenBalk(
+          rechts,
+          uitdaging,
+          uitdagingVoortgang.value,
+          uitdagingKlok.value,
+          uitdagingReeks.value
+        );
       } else if (uitdaging.doel) {
         tekenVoortgang(rechts, uitdaging, uitdagingVoortgang.value);
       } else {
@@ -578,6 +591,7 @@ export function createScreens(toonScherm, toonLicht) {
   });
   watch(uitdagingVoortgang, tekenTijdensOpdracht); // bolletjes, balk of stand verandert
   watch(uitdagingKlok, tekenTijdensOpdracht); // de klok telt af
+  watch(uitdagingReeks, tekenTijdensOpdracht); // de waarde van de volgende treffer verandert
   watch(pauzeFase, tekenAlles); // de pauze begint of eindigt
 
   return groep;
