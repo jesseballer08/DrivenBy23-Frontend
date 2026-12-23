@@ -1,6 +1,15 @@
 import * as THREE from 'three';
 import { watch } from 'vue';
-import { selectedYear, selectYear } from '../state/selection.js';
+import {
+  selectedYear,
+  selectYear,
+  eindstandZichtbaar,
+  afsluitingActief,
+  bannersInBeeld,
+  momentYear,
+  kiesMoment,
+} from '../state/selection.js';
+import { belichtMoment } from './banners.js';
 import { unlockedYears, isUnlocked, unlockNextYear, pauzeFase } from '../state/progress.js';
 import { experienceStarted } from '../state/experience.js';
 import { muisVast, richtpuntActief } from '../state/movement.js';
@@ -47,16 +56,23 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
 
   // Kan de bezoeker op deze banner klikken? Vrij, en niet tijdens de pauze (#33)
   function isKlikbaar(jaar) {
-    return Boolean(jaar) && isUnlocked(jaar) && pauzeFase.value !== 'bezig';
+    return Boolean(jaar) && isUnlocked(jaar) && pauzeFase.value !== 'bezig' && !eindstandZichtbaar.value;
   }
 
-  // Schiet een onzichtbare straal van de camera door het richtpunt (midden van het scherm)
-  // en kijkt welke banner hij raakt. Geeft het jaar terug, of null als er niets geraakt wordt.
-  function zoekJaar() {
-    raycaster.setFromCamera(MIDDEN, camera);
+  // Tijdens het verhaal mik je met het richtpunt, in de afsluiting met de vrije muis.
+  function zoekJaar(event) {
+    let punt = MIDDEN;
+    if (afsluitingActief.value) {
+      const vak = canvas.getBoundingClientRect();
+      punt = new THREE.Vector2(
+        ((event.clientX - vak.left) / vak.width) * 2 - 1,
+        1 - ((event.clientY - vak.top) / vak.height) * 2
+      );
+    }
+    raycaster.setFromCamera(punt, camera);
     const treffers = raycaster.intersectObjects(banners.children, false);
 
-    // De eerste treffer is het dichtstbijzijnde object; banners én kabels hebben userData.year
+    // De eerste treffer is het dichtstbijzijnde object. Banners én kabels hebben userData.year.
     return treffers.length > 0 ? treffers[0].object.userData.year : null;
   }
 
@@ -65,7 +81,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     for (const banner of bannerMeshes) {
       const jaar = banner.userData.year;
       let gloed = 0;
-      if (jaar === selectedYear.value) {
+      if (!afsluitingActief.value && jaar === selectedYear.value) {
         gloed = GLOED_GEKOZEN;
       } else if (jaar === hoverJaar) {
         gloed = GLOED_HOVER;
@@ -80,6 +96,7 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   // Geen banner meer in het richtpunt
   function wisHover() {
     hoverJaar = null;
+    canvas.style.cursor = '';
     richtpuntActief.value = false;
     updateGloed();
   }
@@ -111,30 +128,55 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
   }
 
   // Rondkijken: staat het richtpunt op een klikbare banner? Dan licht die zacht op
-  canvas.addEventListener('pointermove', () => {
+  canvas.addEventListener('pointermove', (event) => {
+    if (afsluitingActief.value) {
+      if (!bannersInBeeld.value || momentYear.value !== null) return;
+      hoverJaar = zoekJaar(event);
+      canvas.style.cursor = hoverJaar ? 'pointer' : '';
+      updateGloed();
+      return;
+    }
     // Startscherm (#26) nog open of muis niet vast: de arena reageert niet
     if (!experienceStarted.value || !muisVast.value) {
       if (hoverJaar !== null) wisHover();
       return;
     }
-    const jaar = zoekJaar();
+    const jaar = zoekJaar(event);
     hoverJaar = isKlikbaar(jaar) ? jaar : null;
     richtpuntActief.value = hoverJaar !== null;
     updateGloed();
   });
 
-  // Klik: de banner in het richtpunt kiezen.
-  // Alleen als de muis vast zit; de klik die de muis vastzet, kiest nog niets.
-  canvas.addEventListener('pointerup', () => {
+  // Een klik kiest in de afsluiting één moment, tijdens het verhaal opent hij een jaar.
+  canvas.addEventListener('pointerup', (event) => {
+    if (afsluitingActief.value) {
+      if (event.button === 0 && momentYear.value === null) kiesMoment(zoekJaar(event));
+      return;
+    }
     if (!experienceStarted.value || !muisVast.value) return;
 
-    const jaar = zoekJaar();
+    const jaar = zoekJaar(event);
     if (isKlikbaar(jaar)) {
       selectYear(jaar);
       unlockNextYear(jaar); // de volgende banner komt vrij
       wisHover();
       // Muis teruggeven, zodat de bezoeker op SEE THE STATS kan klikken
       document.exitPointerLock();
+    }
+  });
+
+  // Geen voorkeur voor 1998 tonen zodra de bezoeker zelf een moment mag kiezen.
+  watch(afsluitingActief, wisHover);
+  canvas.addEventListener('pointerleave', wisHover);
+
+  watch(momentYear, (jaar) => {
+    wisHover();
+    for (const banner of bannerMeshes) {
+      if (banner.userData.year === jaar) {
+        belichtMoment(banner);
+      } else {
+        banner.material.color.setScalar(HELDER_OP_SLOT);
+      }
     }
   });
 

@@ -2,6 +2,9 @@
 import { computed } from 'vue';
 import {
   selectedYear,
+  afsluitingActief,
+  bannersInBeeld,
+  eindstandZichtbaar,
   statsOpen,
   uitdagingBezig,
   uitdagingMelding,
@@ -20,6 +23,9 @@ import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
 import { experienceStarted } from '../state/experience.js';
 import StartScreen from './StartScreen.vue';
+import MomentChoice from './MomentChoice.vue';
+
+const inVerhaal = computed(() => experienceStarted.value && !afsluitingActief.value);
 
 // Het eerste jaar: daar begint het verhaal
 const eersteJaar = years[0].year;
@@ -34,25 +40,29 @@ const huidigeUitdaging = computed(
   <!-- Startscherm (#26): zichtbaar tot de bezoeker de arena betreedt -->
   <StartScreen v-if="!experienceStarted" />
 
+  <Transition name="fade">
+    <MomentChoice v-if="experienceStarted && bannersInBeeld" />
+  </Transition>
+
   <!-- Ziek zijn (#34, 1997): wazige, donkere randen; het midden blijft scherp -->
   <div v-if="experienceStarted && ziek > 0" class="ziek" :style="{ opacity: ziek }"></div>
 
   <!-- Besturing (#49): uitleg bovenaan in het midden -->
   <Transition name="fade" mode="out-in">
     <!-- Muis nog niet vast: eerst in de arena klikken -->
-    <p v-if="experienceStarted && !muisVast" key="klik" class="besturing">
+    <p v-if="inVerhaal && !muisVast" key="klik" class="besturing">
       CLICK THE ARENA TO LOOK AROUND
     </p>
 
     <!-- Muis vast, maar nog niet gelopen -->
-    <p v-else-if="experienceStarted && !heeftGelopen" key="lopen" class="besturing">
+    <p v-else-if="inVerhaal && !heeftGelopen" key="lopen" class="besturing">
       MOVE THE MOUSE TO LOOK · ARROW KEYS TO WALK · ESC TO FREE THE MOUSE
     </p>
   </Transition>
 
   <!-- Richtpunt in het midden zolang de muis vast zit; rood als je op iets klikbaars mikt -->
   <div
-    v-if="experienceStarted && muisVast"
+    v-if="inVerhaal && muisVast"
     class="richtpunt"
     :class="{ actief: richtpuntActief }"
   ></div>
@@ -74,7 +84,7 @@ const huidigeUitdaging = computed(
   <!-- Onderaan staat altijd maar één ding, afhankelijk van waar de bezoeker is.
        Pas zichtbaar als het startscherm weg is. -->
   <Transition name="fade" mode="out-in">
-    <template v-if="experienceStarted">
+    <template v-if="inVerhaal">
       <!-- Nog geen jaar gekozen -->
       <p v-if="selectedYear === null" key="begin" class="onderaan hint">
         CLICK THE {{ eersteJaar }} BANNER TO BEGIN
@@ -88,6 +98,10 @@ const huidigeUitdaging = computed(
       <!-- Net na de pauze -->
       <p v-else-if="pauzeFase === 'terug'" key="terug" class="onderaan hint">
         {{ pause.nextHint }}
+      </p>
+
+      <p v-else-if="eindstandZichtbaar" key="eindstand" class="onderaan hint eindstand">
+        {{ huidigeUitdaging.klaarTitel }} · {{ huidigeUitdaging.klaarTekst }}
       </p>
 
       <!-- Tijdens de opdracht van dit jaar (#34): de hint, of even een melding -->
@@ -139,6 +153,15 @@ const huidigeUitdaging = computed(
   padding: 0.5rem 1rem;
   background: rgba(0, 0, 0, 0.6);
   color: #fff;
+}
+
+.eindstand {
+  max-width: 92vw;
+  width: max-content;
+  white-space: normal;
+  text-align: center;
+  line-height: 1.4;
+  border-radius: 1rem;
 }
 
 /* Uitleg over de besturing (#49), bovenaan in het midden */
