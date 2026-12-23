@@ -1,4 +1,4 @@
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { years } from '../data/years.js';
 import { sluitPauzeAf } from './progress.js';
 
@@ -10,6 +10,22 @@ export const selectedYear = ref(null);
 // Staan de stats van het gekozen jaar open? (#31)
 // Eerst ziet de bezoeker het jaar en de titel, de stat pas na een klik.
 export const statsOpen = ref(false);
+
+const laatsteJaar = years.at(-1);
+
+// Na de scoreklok van 1998 blijft het verhaal op de laatste stat staan.
+// Het persoonlijke moment is een aparte keuze voor het formulier "What drives you?".
+export const afsluitingActief = computed(() => selectedYear.value === laatsteJaar.year && statsOpen.value);
+// Pas als de camera stilstaat kan de bezoeker een banner kiezen.
+export const bannersInBeeld = ref(false);
+export const momentYear = ref(null);
+
+export function kiesMoment(year) {
+  if (!bannersInBeeld.value || momentYear.value !== null) return;
+  if (years.some((item) => item.year === year)) {
+    momentYear.value = year;
+  }
+}
 
 // Is de bezoeker bezig met de opdracht van dit jaar? (#34)
 // Pas als de opdracht gelukt is, gaat de stat open.
@@ -25,6 +41,11 @@ export const uitdagingVoortgang = ref(0);
 // Hoeveel seconden er nog op de klok staan (null = deze opdracht heeft geen klok)
 export const uitdagingKlok = ref(null);
 
+// Tijdens de eindstand (87-86) mag een klik het winnende schot niet meer annuleren.
+export const eindstandZichtbaar = computed(() =>
+  selectedYear.value === laatsteJaar.year && uitdagingVoortgang.value === laatsteJaar.uitdaging.doel
+);
+
 // Zet alles van een opdracht terug naar het begin
 function wisUitdaging() {
   uitdagingMelding.value = '';
@@ -34,6 +55,8 @@ function wisUitdaging() {
 
 // Kiest een jaar, bijvoorbeeld na een klik op een banner
 export function selectYear(year) {
+  if (eindstandZichtbaar.value || afsluitingActief.value) return;
+
   // Een ander jaar: de stats gaan weer dicht, een lopende opdracht stopt en "I'M BACK." verdwijnt
   if (year !== selectedYear.value) {
     statsOpen.value = false;
@@ -47,6 +70,7 @@ export function selectYear(year) {
 // Knop "SEE THE STATS": heeft het jaar een opdracht, dan start die eerst.
 // Anders verschijnt de stat meteen.
 export function openStats() {
+  if (afsluitingActief.value) return;
   const jaar = years.find((item) => item.year === selectedYear.value);
   if (jaar?.uitdaging) {
     wisUitdaging();

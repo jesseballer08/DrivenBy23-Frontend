@@ -1,7 +1,10 @@
 import * as THREE from 'three';
+import { watch } from 'vue';
+import { afsluitingActief, bannersInBeeld } from '../state/selection.js';
 import { FLOOR_EDGE, MARGIN, OBSTACLES, FLOOR_Y, EYE_HEIGHT, SPAWN } from '../data/arenaBounds.js';
 import { heeftGelopen, markeerGelopen, muisVast } from '../state/movement.js';
 
+const OVERGANG_DUUR = 1500; // van het laatste schot naar de banners (ms)
 const LOOPSNELHEID = 4; // meter per seconde
 const KIJK_GEVOELIGHEID = 0.0025; // hoeveel de camera draait per pixel muisbeweging
 const MAX_OMHOOG = THREE.MathUtils.degToRad(85); // niet verder dan (bijna) recht omhoog of omlaag
@@ -54,6 +57,57 @@ export function createFirstPersonControls({ camera, domElement }) {
   const positie = new THREE.Vector3(SPAWN.x, FLOOR_Y + EYE_HEIGHT, SPAWN.z);
   const ingedrukt = new Set(); // welke pijltjes er nu ingedrukt zijn
 
+  // Houd alle zes banners in beeld, ook op een smal scherm.
+  function bannerKijkhoek() {
+    return THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.39, 1 / camera.aspect)));
+  }
+
+  function beweegNaarBanners() {
+    const beginPositie = camera.position.clone();
+    const beginRotatie = camera.quaternion.clone();
+    const beginKijkhoek = camera.fov;
+    const doel = camera.clone();
+    doel.position.set(-9, 9.5, 0);
+    doel.lookAt(11, 12.65, 0);
+    const starttijd = performance.now();
+
+    function stap(nu) {
+      // Rustig vertrekken en afremmen, zonder sprong in de kijkrichting.
+      const t = THREE.MathUtils.smoothstep(nu - starttijd, 0, OVERGANG_DUUR);
+      camera.position.lerpVectors(beginPositie, doel.position, t);
+      camera.quaternion.slerpQuaternions(beginRotatie, doel.quaternion, t);
+      camera.fov = THREE.MathUtils.lerp(beginKijkhoek, bannerKijkhoek(), t);
+      camera.updateProjectionMatrix();
+      camera.updateMatrixWorld();
+
+      if (t < 1) {
+        requestAnimationFrame(stap);
+      } else {
+        bannersInBeeld.value = true;
+      }
+    }
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      stap(starttijd + OVERGANG_DUUR);
+    } else {
+      requestAnimationFrame(stap);
+    }
+  }
+
+  watch(afsluitingActief, (afsluiting) => {
+    if (!afsluiting) return;
+    actief = false;
+    ingedrukt.clear();
+    if (document.pointerLockElement === domElement) document.exitPointerLock();
+    beweegNaarBanners();
+  });
+
+  window.addEventListener('resize', () => {
+    if (!bannersInBeeld.value) return;
+    camera.fov = bannerKijkhoek();
+    camera.updateProjectionMatrix();
+  });
+
   // --- Muis vastzetten (Pointer Lock) ---
   // Een klik in de arena zet de muis vast. Die eerste klik kiest nog niets.
   domElement.addEventListener('click', () => {
@@ -79,8 +133,8 @@ export function createFirstPersonControls({ camera, domElement }) {
 
   // --- Lopen met de pijltjestoetsen ---
   window.addEventListener('keydown', (event) => {
-    if (!PIJLTJES.includes(event.key)) return;
-    if (actief) event.preventDefault(); // de pagina niet laten scrollen
+    if (!actief || !PIJLTJES.includes(event.key)) return;
+    event.preventDefault(); // de pagina niet laten scrollen
     ingedrukt.add(event.key);
   });
 

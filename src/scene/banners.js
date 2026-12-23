@@ -172,3 +172,13 @@ export function createBanners() {
 
   return groep;
 }
+
+// De voorkant van de banner wijst naar het veld. Zet de spot vijf meter
+// ervoor, zodat de lichtbundel ook bij de buitenste banners goed gericht is.
+export function belichtMoment(banner) {
+  const spot = new THREE.SpotLight(0xfff4df, 145, 8, 0.53, 0.35);
+  spot.name = 'moment-spotlight';
+  spot.position.set(0, 1, 5).applyQuaternion(banner.quaternion).add(banner.position);
+  spot.target = banner;
+  banner.parent.add(spot);
+}
