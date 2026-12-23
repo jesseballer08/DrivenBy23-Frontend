@@ -52,6 +52,10 @@ export const uitdagingVoortgang = ref(0);
 // Hoeveel seconden er nog op de klok staan (null = deze opdracht heeft geen klok)
 export const uitdagingKlok = ref(null);
 
+// Hoeveel punten de volgende treffer waard is bij een reeks (1993: +2, +3, +4...).
+// null = deze opdracht heeft geen reeks.
+export const uitdagingReeks = ref(null);
+
 // Tijdens de eindstand (87-86) mag een klik het winnende schot niet meer annuleren.
 export const eindstandZichtbaar = computed(() =>
   selectedYear.value === laatsteJaar.year && uitdagingVoortgang.value === laatsteJaar.uitdaging.doel
@@ -62,6 +66,7 @@ function wisUitdaging() {
   uitdagingMelding.value = '';
   uitdagingVoortgang.value = 0;
   uitdagingKlok.value = null;
+  uitdagingReeks.value = null;
 }
 
 // Kiest een jaar, bijvoorbeeld na een klik op een banner
