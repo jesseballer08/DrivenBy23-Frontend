@@ -25,6 +25,7 @@ import { setupScoreChallenge } from './scene/scoreChallenge.js';
 import { setupHoldChallenge } from './scene/holdChallenge.js';
 import { setupFluChallenge } from './scene/fluChallenge.js';
 import { setupLastShotChallenge } from './scene/lastShotChallenge.js';
+import { setupArenaButton } from './scene/arenaButton.js';
 import { addLights } from './scene/lights.js';
 import { createLightControl } from './scene/lightControl.js';
 import { createFirstPersonControls } from './scene/firstPerson.js';
@@ -126,6 +127,10 @@ setupScoreChallenge({ scene, camera, renderer }); // 1993: 41 punten tegen de kl
 setupHoldChallenge({ scene, camera, renderer, middenNummer, licht }); // 1996: 72 zeges
 const griep = setupFluChallenge({ scene, camera, renderer }); // 1997: ziek 38 punten scoren
 setupLastShotChallenge({ scene, camera, renderer }); // 1998: steal en het laatste shot
+
+// De knop tussen de banners (SEE THE STATS / WHAT HAPPENED NEXT?).
+// Als laatste, zodat een klik erop niet meteen ook in een net gestarte opdracht telt.
+setupArenaButton({ scene, camera, renderer });
 
 camera.fov = 65;
 camera.updateProjectionMatrix();
