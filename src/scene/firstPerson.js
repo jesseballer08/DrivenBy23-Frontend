@@ -62,13 +62,12 @@ export function createFirstPersonControls({ camera, domElement }) {
     return THREE.MathUtils.radToDeg(2 * Math.atan(Math.max(0.39, 1 / camera.aspect)));
   }
 
-  function beweegNaarBanners() {
+  let kijkhoek = bannerKijkhoek;
+
+  function beweegCamera(doel, klaar) {
     const beginPositie = camera.position.clone();
     const beginRotatie = camera.quaternion.clone();
     const beginKijkhoek = camera.fov;
-    const doel = camera.clone();
-    doel.position.set(-9, 9.5, 0);
-    doel.lookAt(11, 12.65, 0);
     const starttijd = performance.now();
 
     function stap(nu) {
@@ -76,14 +75,14 @@ export function createFirstPersonControls({ camera, domElement }) {
       const t = THREE.MathUtils.smoothstep(nu - starttijd, 0, OVERGANG_DUUR);
       camera.position.lerpVectors(beginPositie, doel.position, t);
       camera.quaternion.slerpQuaternions(beginRotatie, doel.quaternion, t);
-      camera.fov = THREE.MathUtils.lerp(beginKijkhoek, bannerKijkhoek(), t);
+      camera.fov = THREE.MathUtils.lerp(beginKijkhoek, kijkhoek(), t);
       camera.updateProjectionMatrix();
       camera.updateMatrixWorld();
 
       if (t < 1) {
         requestAnimationFrame(stap);
       } else {
-        bannersInBeeld.value = true;
+        klaar?.();
       }
     }
 
@@ -99,12 +98,31 @@ export function createFirstPersonControls({ camera, domElement }) {
     actief = false;
     ingedrukt.clear();
     if (document.pointerLockElement === domElement) document.exitPointerLock();
-    beweegNaarBanners();
+    const doel = camera.clone();
+    doel.position.set(-9, 9.5, 0);
+    doel.lookAt(11, 12.65, 0);
+    beweegCamera(doel, () => {
+      bannersInBeeld.value = true;
+    });
   });
+
+  // Recht voor het gekantelde scherm, boven de basket. Houd de hele zin in beeld.
+  function toonScherm(scherm) {
+    const afstand = 8;
+    const doel = camera.clone();
+    doel.position.copy(scherm.localToWorld(new THREE.Vector3(0, 0, afstand)));
+    doel.lookAt(scherm.position);
+    const { width, height } = scherm.geometry.parameters;
+    kijkhoek = () => {
+      const halveHoogte = Math.max(height * 1.25, width * 0.6 / camera.aspect);
+      return THREE.MathUtils.radToDeg(2 * Math.atan(halveHoogte / afstand));
+    };
+    beweegCamera(doel);
+  }
 
   window.addEventListener('resize', () => {
     if (!bannersInBeeld.value) return;
-    camera.fov = bannerKijkhoek();
+    camera.fov = kijkhoek();
     camera.updateProjectionMatrix();
   });
 
@@ -194,5 +212,5 @@ export function createFirstPersonControls({ camera, domElement }) {
     camera.rotation.set(pitch, yaw, 0);
   }
 
-  return { start, update };
+  return { start, update, toonScherm };
 }

@@ -1,16 +1,18 @@
 <script setup>
 import { computed } from 'vue';
 import { years } from '../data/years.js';
-import { kiesMoment, momentYear } from '../state/selection.js';
+import { kiesMoment, momentYear, savedMessage } from '../state/selection.js';
+import MessageForm from './MessageForm.vue';
 
 const laatsteJaar = years.at(-1);
 const moment = computed(() => years.find((item) => item.year === momentYear.value));
 </script>
 
 <template>
-  <section class="afsluiting" aria-labelledby="moment-vraag" lang="en">
+  <section class="afsluiting" :class="{ gekozen: moment }" aria-labelledby="moment-vraag" lang="en">
     <header aria-live="polite">
-      <p v-if="moment">Your moment</p>
+      <p v-if="savedMessage">Message saved</p>
+      <p v-else-if="moment">Your moment</p>
       <p v-else>{{ laatsteJaar.year }} · {{ laatsteJaar.stat.value }} {{ laatsteJaar.stat.labelEn }}</p>
       <h2 id="moment-vraag" v-if="moment"><span>{{ moment.year }}</span> {{ moment.bannerTitle }}</h2>
       <h2 id="moment-vraag" v-else>Which moment stayed with <span>you?</span></h2>
@@ -30,6 +32,8 @@ const moment = computed(() => years.find((item) => item.year === momentYear.valu
         </button>
       </div>
     </div>
+    <MessageForm v-else-if="!savedMessage" :year="moment.year" />
+    <p v-else class="boodschap" role="status">{{ savedMessage.text }}</p>
   </section>
 </template>
 
@@ -65,6 +69,31 @@ h2 {
 
 h2 span {
   color: #ed2452;
+}
+
+.afsluiting.gekozen {
+  padding-block: clamp(0.75rem, 5vh, 3.5rem) clamp(0.5rem, 3vh, 2rem);
+}
+
+.boodschap {
+  max-width: 40rem;
+  padding: 0.6rem 1rem;
+  font-size: 1rem;
+  text-transform: none;
+  letter-spacing: normal;
+  overflow-wrap: anywhere;
+  background: #000c;
+}
+
+@media (min-width: 800px), (max-height: 520px) {
+  /* Houd de tekst beschikbaar voor schermlezers zonder het scorebord te bedekken. */
+  .boodschap {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .jaren {

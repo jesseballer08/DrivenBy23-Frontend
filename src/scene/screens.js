@@ -4,6 +4,7 @@ import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
 import {
   selectedYear,
+  savedMessage,
   statsOpen,
   uitdagingBezig,
   uitdagingVoortgang,
@@ -409,9 +410,59 @@ function tekenRechts(scherm, jaar, toonStat, zichtbaarheid = 1) {
   scherm.texture.needsUpdate = true;
 }
 
+// Breek bij voorkeur af op een spatie. Ook één lang woord moet binnen het scherm passen.
+function verdeelTekst(ctx, tekst, breedte) {
+  const regels = [];
+  let regel = '';
+  for (const teken of tekst) {
+    if (ctx.measureText(regel + teken).width > breedte) {
+      const grens = regel.lastIndexOf(' ');
+      if (grens > 0 && teken !== ' ') {
+        regels.push(regel.slice(0, grens));
+        regel = regel.slice(grens + 1);
+      } else {
+        regels.push(regel);
+        regel = '';
+      }
+    }
+    regel += teken;
+    regel = regel.trimStart();
+  }
+  if (regel) regels.push(regel);
+  return regels;
+}
+
+function tekenBoodschap(scherm, { year, text }) {
+  const ctx = scherm.canvas.getContext('2d');
+  const { width, height } = scherm.canvas;
+  maakLeeg(ctx, scherm.canvas);
+  ctx.fillStyle = ROOD;
+  ctx.font = 'bold 84px Arial, sans-serif';
+  ctx.fillText(String(year), width / 2, 78);
+
+  // Houd de tekst zo groot mogelijk binnen de ruimte onder het jaar.
+  const ruimte = height - 156;
+  let grootte = 80;
+  let regels;
+  do {
+    ctx.font = 'bold ' + grootte + 'px Arial, sans-serif';
+    regels = verdeelTekst(ctx, text, width - MARGE * 2);
+    if (regels.length * grootte * 1.2 <= ruimte) break;
+    grootte -= 2;
+  } while (grootte >= 20);
+
+  const regelHoogte = grootte * 1.2;
+  const midden = 130 + ruimte / 2;
+  ctx.fillStyle = WIT;
+  regels.forEach((regel, i) => {
+    ctx.fillText(regel, width / 2, midden + (i - (regels.length - 1) / 2) * regelHoogte);
+  });
+  scherm.texture.needsUpdate = true;
+}
+
 // Maakt de twee schermen en laat ze meeveranderen met het gekozen jaar, de stats-knop,
 // de opdrachten (#34, #35) en de pauze
-export function createScreens() {
+export function createScreens(toonScherm) {
   const groep = new THREE.Group();
   groep.name = 'schermen';
 
@@ -436,6 +487,12 @@ export function createScreens() {
   // Tekent beide schermen meteen, zonder animatie
   function tekenAlles() {
     stopFade();
+
+    if (savedMessage.value) {
+      tekenBoodschap(links, savedMessage.value);
+      tekenBoodschap(rechts, savedMessage.value);
+      return;
+    }
 
     // Tijdens de pauze (#33): het verhaal van 1993 tot 1995
     if (pauzeFase.value === 'bezig') {
@@ -495,6 +552,11 @@ export function createScreens() {
   }
 
   tekenAlles(); // meteen iets tonen bij het opstarten
+  watch(savedMessage, (boodschap) => {
+    tekenAlles();
+    // De eerste drie banners hangen links, de andere drie rechts.
+    if (boodschap) toonScherm(boodschap.year <= pause.afterYear ? links.vlak : rechts.vlak);
+  });
   watch(selectedYear, tekenAlles); // opnieuw tekenen bij elke klik op een banner
   watch(statsOpen, (open) => (open ? fadeInStat() : tekenAlles())); // stat verschijnt
   watch(uitdagingBezig, (bezig) => {

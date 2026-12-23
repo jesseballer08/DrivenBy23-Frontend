@@ -103,7 +103,7 @@ scene.add(banners);
 setupBannerInteraction({ camera, renderer, banners });
 
 // De twee schermen in de arena: links jaartal en titel, rechts de stat
-scene.add(createScreens());
+scene.add(createScreens(firstPerson.toonScherm));
 
 // Lichten, en één gedeelde regeling om ze te dimmen (pauze en 1996)
 const lichten = addLights(scene);
