@@ -125,7 +125,7 @@ setupPassChallenge({ scene, camera, renderer }); // 1991: pass naar Paxson
 setupShotChallenge({ scene, camera, renderer }); // 1992: zes driepunters
 setupScoreChallenge({ scene, camera, renderer }); // 1993: 41 punten tegen de klok
 setupHoldChallenge({ scene, camera, renderer, middenNummer, licht }); // 1996: 72 zeges
-const griep = setupFluChallenge({ scene, camera, renderer }); // 1997: ziek 38 punten scoren
+const griep = setupFluChallenge({ scene, camera, renderer }); // 1997: drie keer raak schieten met de griep
 setupLastShotChallenge({ scene, camera, renderer }); // 1998: steal en het laatste shot
 
 // De knop tussen de banners (SEE THE STATS / WHAT HAPPENED NEXT?).

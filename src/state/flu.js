@@ -9,4 +9,4 @@ export const ziek = ref(0);
 export const meterZichtbaar = ref(false);
 export const meterPositie = ref(0); // waar het streepje staat: 0 = links, 1 = rechts
 export const meterZoneStart = ref(0.4); // waar het groene stuk begint (0 tot 1)
-export const meterZoneBreedte = ref(0.2); // hoe breed het groene stuk is (0 tot 1)
+export const meterZoneBreedte = 0.28; // bij elk schot blijft 28% van de balk groen

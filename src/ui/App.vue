@@ -7,6 +7,7 @@ import {
   eindstandZichtbaar,
   statsOpen,
   uitdagingBezig,
+  uitdagingVoortgang,
   uitdagingMelding,
 } from '../state/selection.js';
 import { pauzeFase } from '../state/progress.js';
@@ -103,6 +104,14 @@ const huidigeUitdaging = computed(
         {{ huidigeUitdaging.klaarTitel }} · {{ huidigeUitdaging.klaarTekst }}
       </p>
 
+      <!-- Houd de teller bij de Flu Game zichtbaar terwijl je naar de ring kijkt. -->
+      <p v-else-if="uitdagingBezig && selectedYear === 1997" key="flu" class="onderaan hint flu">
+        {{ uitdagingVoortgang }}/{{ huidigeUitdaging.doel }} SHOTS MADE
+        <span v-if="!meterZichtbaar && uitdagingVoortgang < huidigeUitdaging.doel">
+          · {{ uitdagingMelding || huidigeUitdaging.hint }}
+        </span>
+      </p>
+
       <!-- Tijdens de opdracht van dit jaar (#34): de hint, of even een melding -->
       <p v-else-if="uitdagingBezig && huidigeUitdaging" key="uitdaging" class="onderaan hint">
         {{ uitdagingMelding || huidigeUitdaging.hint }}
@@ -146,6 +155,7 @@ const huidigeUitdaging = computed(
   color: #fff;
 }
 
+.flu,
 .eindstand {
   max-width: 92vw;
   width: max-content;

@@ -17,8 +17,6 @@ import {
   meterZoneBreedte,
 } from '../state/flu.js';
 import {
-  achterDeLijn,
-  maakDriepuntLijnen,
   maakRingDoelen,
   raakRing,
   maakBal,
@@ -27,7 +25,7 @@ import {
 
 // De opdracht van 1997 (#34): "The Flu Game".
 // Ziek en uitgeput scoorde Jordan toch 38 punten in wedstrijd 5 van de finale tegen Utah.
-// De bezoeker is ziek (wazig, zwaaiend beeld, trager lopen) en moet 38 punten scoren.
+// De bezoeker is ziek (wazig, zwaaiend beeld, trager lopen) en moet drie schoten raken.
 // Elk schot gaat in twee klikken: eerst mikken op de ring, dan op het juiste moment
 // klikken als het streepje van de meter in het groen staat.
 
@@ -38,15 +36,10 @@ const SCHOT_DUUR = 900; // zo lang vliegt de bal naar de ring (ms)
 const VAL_DUUR = 220; // zo lang valt de bal door het net (ms)
 const NA_LAATSTE = 2200; // zo lang blijft "THE FLU GAME" op het scherm (ms)
 const MELDING_DUUR = 1500; // zo lang blijft "MISSED!" onderaan staan (ms)
-const PUNTEN_DUUR = 700; // zo lang staat "+2" of "+3" onderaan (ms)
 const FLITS_DUUR = 300; // zo lang flitst de ring wit na een treffer (ms)
 
-// De meter: hoe verder je bent, hoe smaller het groen en hoe sneller het streepje
-const ZONE_BREED = 0.28; // breedte van het groene stuk bij het begin
-const ZONE_SMAL = 0.12; // breedte van het groene stuk bij het einde
-const METER_TRAAG = 3; // snelheid van het streepje bij het begin
-const METER_SNEL = 6; // snelheid van het streepje bij het einde
-const ONRUST = 0.35; // het streepje versnelt en vertraagt een beetje (je bent ziek)
+// Het streepje doet bij elke poging even lang over de volledige balk.
+const METER_DUUR = 1.6; // seconden van links naar rechts
 
 // Ziek zijn
 const ZIEK_WORDEN = 1.5; // zoveel seconden tot het beeld helemaal wazig is
@@ -67,9 +60,7 @@ export function setupFluChallenge({ scene, camera, renderer }) {
   groep.visible = false;
   scene.add(groep);
 
-  // Oplichtende driepuntlijnen (daarachter is het +3) en ringen om op te mikken
-  const lijnMateriaal = new THREE.MeshBasicMaterial({ color: ROOD, transparent: true, opacity: 0.8 });
-  groep.add(maakDriepuntLijnen(lijnMateriaal));
+  // Van elke afstand telt een raak schot als één treffer.
   const ringen = maakRingDoelen();
   groep.add(ringen.groep);
 
@@ -79,10 +70,9 @@ export function setupFluChallenge({ scene, camera, renderer }) {
 
   let actief = false; // loopt de opdracht van 1997?
   let fase = 'mikken'; // 'mikken' → 'meter' → 'schot' → weer 'mikken'
-  let klaar = false; // 38 punten gehaald?
+  let klaar = false;
   let gekozenRing = null; // op welke ring werd gemikt
-  let punten = 2; // 2 of 3, bepaald bij het mikken
-  let meterHoek = 0; // waar het streepje is in zijn heen-en-weer-beweging
+  let meterTijd = 0;
   let flitsTijden = ringen.gloedRingen.map(() => null);
   let vorigeTijd = null;
   let lusId = null;
@@ -90,12 +80,7 @@ export function setupFluChallenge({ scene, camera, renderer }) {
   let wachtId = null;
   let meldingId = null;
 
-  // Hoe ver is de bezoeker? 0 = begin, 1 = 38 punten
-  function moeilijkheid() {
-    return Math.min(uitdagingVoortgang.value / UITDAGING.doel, 1);
-  }
-
-  // Elke frame: ziek worden, de meter laten bewegen, lijnen en ringen laten pulseren
+  // Elke frame: ziek worden, de meter laten bewegen en de ringen laten pulseren
   function lus(nu) {
     const delta = vorigeTijd === null ? 0 : Math.min((nu - vorigeTijd) / 1000, 0.1);
     vorigeTijd = nu;
@@ -105,16 +90,13 @@ export function setupFluChallenge({ scene, camera, renderer }) {
       ziek.value = Math.min(1, ziek.value + delta / ZIEK_WORDEN);
     }
 
-    // Het streepje van de meter schuift heen en weer, sneller en onrustiger naarmate je verder bent
     if (fase === 'meter') {
-      const snelheid = METER_TRAAG + (METER_SNEL - METER_TRAAG) * moeilijkheid();
-      const onrust = 1 + Math.sin(nu / 130) * ONRUST * (0.5 + moeilijkheid());
-      meterHoek += delta * snelheid * onrust;
-      meterPositie.value = 0.5 + 0.5 * Math.sin(meterHoek);
+      meterTijd += delta;
+      // Pingpong beweegt met een vaste snelheid van 0 naar 1 en terug.
+      meterPositie.value = THREE.MathUtils.pingpong(meterTijd / METER_DUUR, 1);
     }
 
     const golf = 0.5 + 0.5 * Math.sin(nu / 250);
-    lijnMateriaal.opacity = 0.45 + 0.45 * golf;
     ringen.gloedRingen.forEach((gloed, i) => {
       const flits = flitsTijden[i] !== null && nu - flitsTijden[i] < FLITS_DUUR;
       gloed.material.color.set(flits ? WIT : ROOD);
@@ -178,10 +160,11 @@ export function setupFluChallenge({ scene, camera, renderer }) {
 
   // Eerste klik: de meter verschijnt, met een groen stuk op een willekeurige plaats
   function startMeter() {
-    const breedte = ZONE_BREED + (ZONE_SMAL - ZONE_BREED) * moeilijkheid();
-    meterZoneBreedte.value = breedte;
-    meterZoneStart.value = 0.1 + Math.random() * (0.8 - breedte);
-    meterHoek = Math.random() * Math.PI * 2; // het streepje begint op een willekeurige plaats
+    // Start links buiten de zone zodat een snelle dubbelklik geen treffer is.
+    meterZoneStart.value = 0.2 + Math.random() * (0.6 - meterZoneBreedte);
+    meterTijd = 0;
+    meterPositie.value = 0;
+    uitdagingMelding.value = '';
     meterZichtbaar.value = true;
     richtpuntActief.value = false;
     fase = 'meter';
@@ -191,12 +174,11 @@ export function setupFluChallenge({ scene, camera, renderer }) {
   function stopMeterEnSchiet() {
     const positie = meterPositie.value;
     const raak =
-      positie >= meterZoneStart.value && positie <= meterZoneStart.value + meterZoneBreedte.value;
+      positie >= meterZoneStart.value && positie <= meterZoneStart.value + meterZoneBreedte;
     meterZichtbaar.value = false;
     fase = 'schot';
 
     const ringIndex = gekozenRing;
-    const waarde = punten;
     stopSchot = schietBal({
       bal,
       camera,
@@ -204,22 +186,18 @@ export function setupFluChallenge({ scene, camera, renderer }) {
       duur: SCHOT_DUUR,
       valDuur: VAL_DUUR,
       mis: !raak,
-      klaar: () => (raak ? gescoord(ringIndex, waarde) : gemist()),
+      klaar: () => (raak ? gescoord(ringIndex) : gemist()),
     });
   }
 
-  // Raak: punten erbij, ring flitst
-  function gescoord(ringIndex, waarde) {
+  // Na de derde treffer verschijnt eerst de afsluitende tekst, daarna Jordans stat.
+  function gescoord(ringIndex) {
     fase = 'mikken';
     flitsTijden[ringIndex] = performance.now();
-    uitdagingVoortgang.value += waarde;
-    toonMelding(`+${waarde}`, PUNTEN_DUUR);
+    uitdagingVoortgang.value++;
 
-    // 38 gehaald: "THE FLU GAME" op het scherm, daarna de stat
     if (uitdagingVoortgang.value >= UITDAGING.doel) {
       klaar = true;
-      clearTimeout(meldingId);
-      uitdagingMelding.value = '';
       wachtId = setTimeout(() => {
         if (actief) voltooiUitdaging();
       }, NA_LAATSTE);
@@ -248,7 +226,6 @@ export function setupFluChallenge({ scene, camera, renderer }) {
       const ringIndex = raakRing(raycaster, camera, ringen.doelwitten);
       if (ringIndex === null) return;
       gekozenRing = ringIndex;
-      punten = achterDeLijn(camera.position.x, camera.position.z, ringIndex) ? 3 : 2;
       startMeter();
       return;
     }
