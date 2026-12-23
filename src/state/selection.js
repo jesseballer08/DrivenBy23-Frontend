@@ -1,6 +1,6 @@
 import { computed, ref } from 'vue';
 import { years } from '../data/years.js';
-import { sluitPauzeAf } from './progress.js';
+import { isUnlocked, sluitPauzeAf, unlockNextYear } from './progress.js';
 
 // Het jaar dat de bezoeker gekozen heeft (null = nog niets gekozen).
 // De 3D-scène en de Vue-interface gebruiken allebei deze ene waarde,
@@ -66,7 +66,7 @@ function wisUitdaging() {
 
 // Kiest een jaar, bijvoorbeeld na een klik op een banner
 export function selectYear(year) {
-  if (eindstandZichtbaar.value || afsluitingActief.value) return;
+  if (!isUnlocked(year) || eindstandZichtbaar.value || afsluitingActief.value) return;
 
   // Een ander jaar: de stats gaan weer dicht, een lopende opdracht stopt en "I'M BACK." verdwijnt
   if (year !== selectedYear.value) {
@@ -81,19 +81,26 @@ export function selectYear(year) {
 // Knop "SEE THE STATS": heeft het jaar een opdracht, dan start die eerst.
 // Anders verschijnt de stat meteen.
 export function openStats() {
-  if (afsluitingActief.value) return;
+  if (selectedYear.value === null || afsluitingActief.value) return;
   const jaar = years.find((item) => item.year === selectedYear.value);
   if (jaar?.uitdaging) {
     wisUitdaging();
     uitdagingBezig.value = true;
   } else {
-    statsOpen.value = true;
+    toonStat();
   }
 }
 
 // De opdracht is gelukt: nu verschijnt de stat
 export function voltooiUitdaging() {
+  if (!uitdagingBezig.value) return;
   uitdagingBezig.value = false;
   wisUitdaging();
+  toonStat();
+}
+
+// De volgende banner komt pas vrij bij de stat. Na 1993 wacht hij op de pauze.
+function toonStat() {
   statsOpen.value = true;
+  unlockNextYear(selectedYear.value);
 }

@@ -10,7 +10,7 @@ import {
   kiesMoment,
 } from '../state/selection.js';
 import { belichtMoment } from './banners.js';
-import { unlockedYears, isUnlocked, unlockNextYear, pauzeFase } from '../state/progress.js';
+import { unlockedYears, isUnlocked, pauzeFase } from '../state/progress.js';
 import { experienceStarted } from '../state/experience.js';
 import { muisVast, richtpuntActief } from '../state/movement.js';
 
@@ -158,7 +158,6 @@ export function setupBannerInteraction({ camera, renderer, banners }) {
     const jaar = zoekJaar(event);
     if (isKlikbaar(jaar)) {
       selectYear(jaar);
-      unlockNextYear(jaar); // de volgende banner komt vrij
       wisHover();
       // De muis blijft vast: SEE THE STATS is nu een knop in de arena (arenaButton.js)
     }
