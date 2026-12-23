@@ -1,7 +1,15 @@
 <script setup>
 import { computed } from 'vue';
 import { years } from '../data/years.js';
-import { guestMessage, kiesMoment, momentWijzigbaar, momentYear, savedMessage } from '../state/selection.js';
+import {
+  guestMessage,
+  kiesMoment,
+  momentWijzigbaar,
+  momentYear,
+  savedMessage,
+  sending,
+  terugNaarStart,
+} from '../state/selection.js';
 import { shownMessage } from '../state/audience.js';
 import CrowdMessages from './CrowdMessages.vue';
 
@@ -11,6 +19,9 @@ const moment = computed(() => years.find((item) => item.year === (shownMessage.v
 
 <template>
   <section class="afsluiting" :class="{ gekozen: moment, lezen: shownMessage }" aria-labelledby="moment-vraag" lang="en">
+    <button class="terug" type="button" :disabled="sending" @click="terugNaarStart">
+      <span aria-hidden="true">←</span> Back to start
+    </button>
     <header aria-live="polite">
       <p v-if="guestMessage">From the stands</p>
       <p v-else-if="savedMessage">Message saved</p>
@@ -133,7 +144,7 @@ button[aria-pressed="true"] {
   margin-top: clamp(0.35rem, 1.8vh, 1.25rem);
 }
 
-.gekozen button {
+.gekozen .jaren button {
   width: min(13.5vw, 4rem);
   min-height: clamp(32px, 5vh, 44px);
   padding: 0.35rem 0;
@@ -157,6 +168,59 @@ button[aria-pressed="true"] {
 
   button {
     width: 100%;
+  }
+}
+
+.terug {
+  position: absolute;
+  top: clamp(0.5rem, 3vh, 2rem);
+  left: clamp(1rem, 2.5vw, 3rem);
+  width: auto;
+  padding: 0.6rem 0.9rem;
+  font-size: 0.75rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+}
+
+.terug span {
+  margin-right: 0.35rem;
+  font-size: 1rem;
+}
+
+.terug:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+/* Laat links en rechts evenveel ruimte zodat de titel in het midden blijft. */
+header {
+  max-width: calc(100% - 22rem);
+}
+
+@media (max-width: 899px) and (min-height: 521px), (max-width: 519px) {
+  header {
+    max-width: 100%;
+  }
+
+  .terug {
+    top: 0.5rem;
+  }
+
+  .afsluiting,
+  .afsluiting.gekozen {
+    padding-top: 4rem;
+  }
+}
+@media (min-width: 520px) and (max-height: 520px) {
+  header {
+    max-width: calc(100% - 18rem);
+  }
+
+  .terug {
+    top: 0.35rem;
+    min-height: 36px;
+    padding: 0.35rem 0.5rem;
+    font-size: 0.67rem;
   }
 }
 </style>

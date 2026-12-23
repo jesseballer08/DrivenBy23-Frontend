@@ -103,6 +103,8 @@ function isArenaReady() {
 .start-screen {
   position: absolute;
   inset: 0;
+  display: flex;
+  flex-direction: column;
   overflow-x: clip;
   overflow-y: auto;
   background: transparent;
@@ -126,7 +128,7 @@ function isArenaReady() {
   z-index: 3;
   width: min(600px, calc(100% - 8rem));
   margin-left: clamp(3rem, 7vw, 8.5rem);
-  padding: clamp(3rem, 7vh, 5.5rem) 0 7.5rem;
+  padding: clamp(3rem, 7vh, 5.5rem) 0 3rem;
 }
 
 .period {
@@ -268,11 +270,9 @@ h1 span {
 }
 
 .timeline-layer {
-  position: absolute;
+  position: relative;
   z-index: 3;
-  right: clamp(2rem, 5vw, 6rem);
-  bottom: clamp(1.5rem, 4vh, 3rem);
-  left: clamp(3rem, 7vw, 8.5rem);
+  margin: auto clamp(2rem, 5vw, 6rem) clamp(1.5rem, 4vh, 3rem) clamp(3rem, 7vw, 8.5rem);
 }
 
 .timeline {
@@ -290,6 +290,11 @@ h1 span {
   display: flex;
   flex: 1;
   align-items: center;
+}
+
+/* Alleen de vijf jaren met een verbindingslijn verdelen de vrije ruimte. */
+.timeline span:first-child {
+  flex: none;
 }
 
 .timeline i {
@@ -328,15 +333,11 @@ h1 span {
   }
 
   .timeline-layer {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    left: auto;
     margin: 1.5rem 1.5rem 1.25rem;
   }
 
   .timeline i {
-    margin: 0 0.35rem;
+    margin: 0 min(1.25vw, 0.35rem);
   }
 }
 
@@ -374,10 +375,6 @@ h1 span {
   }
 
   .timeline-layer {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    left: auto;
     margin: 0 clamp(3rem, 7vw, 8.5rem) 1.5rem;
   }
 }
