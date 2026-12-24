@@ -16,6 +16,7 @@ import { createStands } from './scene/stands.js';
 import { createAudienceLights } from './scene/audienceLights.js';
 import { loadAudience } from './state/audience.js';
 import { createBanners } from './scene/banners.js';
+import { createJerseys } from './scene/jerseys.js';
 import { setupBannerInteraction } from './scene/interaction.js';
 import { createScreens } from './scene/screens.js';
 import { setupPause } from './scene/pause.js';
@@ -113,8 +114,14 @@ setupBannerInteraction({ camera, renderer, banners });
 // De twee schermen in de arena: links jaartal en titel, rechts de stat
 scene.add(createScreens(firstPerson.toonScherm, tribune.toonLicht));
 
-// Lichten, en één gedeelde regeling om ze te dimmen (pauze en 1996)
+// De truitjes van Jordan, Pippen en Rodman, aan de overkant van de banners
+const truitjes = createJerseys();
+scene.add(truitjes.groep);
+
+// Lichten, en één gedeelde regeling om ze te dimmen (pauze en 1996).
+// De spot van de truitjes hoort erbij, zodat hij mee dimt.
 const lichten = addLights(scene);
+lichten.spotLights.push(truitjes.licht);
 const licht = createLightControl(lichten);
 
 // De pauze tussen 1993 en 1996: licht dimmen, 23 → 45, en terug na een klik
