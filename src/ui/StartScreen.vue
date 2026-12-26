@@ -1,5 +1,6 @@
 <script setup>
 import { ref } from 'vue';
+import { startSound } from '../state/sound.js';
 import {
   arenaLoadError,
   arenaLoadStatus,
@@ -16,6 +17,7 @@ function enterArena() {
 
   isLeaving.value = true;
   introFading.value = true;
+  startSound();
   window.setTimeout(() => {
     startExperience();
   }, 500);
