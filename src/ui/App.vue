@@ -1,5 +1,6 @@
 <script setup>
-import { computed } from 'vue';
+import { computed, onMounted, onUnmounted } from 'vue';
+import { soundOn, toggleSound } from '../state/sound.js';
 import {
   selectedYear,
   afsluitingActief,
@@ -27,6 +28,16 @@ import MomentChoice from './MomentChoice.vue';
 
 const inVerhaal = computed(() => experienceStarted.value && !afsluitingActief.value);
 
+function handleSoundKey(event) {
+  if (!experienceStarted.value || event.key.toLowerCase() !== 'm') return;
+  if (event.repeat || event.ctrlKey || event.metaKey || event.altKey || event.isComposing) return;
+  if (event.target.isContentEditable || event.target.matches?.('input, textarea, select')) return;
+  toggleSound();
+}
+
+onMounted(() => window.addEventListener('keydown', handleSoundKey));
+onUnmounted(() => window.removeEventListener('keydown', handleSoundKey));
+
 // Het eerste jaar: daar begint het verhaal
 const eersteJaar = years[0].year;
 
@@ -44,6 +55,28 @@ const huidigeUitdaging = computed(
     <MomentChoice v-if="experienceStarted && bannersInBeeld" />
   </Transition>
 
+  <button
+    v-if="experienceStarted"
+    type="button"
+    class="sound"
+    lang="en"
+    aria-label="Sound"
+    aria-keyshortcuts="M"
+    :aria-pressed="soundOn"
+    :title="soundOn ? 'Mute sound (M)' : 'Enable sound (M)'"
+    @click="toggleSound"
+  >
+    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true">
+      <path d="M3 9h4l5-4v14l-5-4H3z" fill="currentColor" />
+      <path
+        :d="soundOn ? 'M15 9a4 4 0 0 1 0 6 M18 6a8 8 0 0 1 0 12' : 'M16 9l6 6m0-6-6 6'"
+        fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+      />
+    </svg>
+    <span>Sound {{ soundOn ? 'on' : 'off' }}</span>
+    <kbd>M</kbd>
+  </button>
+
   <!-- Ziek zijn (#34, 1997): wazige, donkere randen; het midden blijft scherp -->
   <div v-if="experienceStarted && ziek > 0" class="ziek" :style="{ opacity: ziek }"></div>
 
@@ -56,7 +89,7 @@ const huidigeUitdaging = computed(
 
     <!-- Muis vast, maar nog niet gelopen -->
     <p v-else-if="inVerhaal && !heeftGelopen" key="lopen" class="besturing">
-      MOVE THE MOUSE TO LOOK · ARROW KEYS TO WALK · ESC TO FREE THE MOUSE
+      MOVE THE MOUSE TO LOOK · ARROW KEYS TO WALK · ESC TO FREE THE MOUSE · M FOR SOUND
     </p>
   </Transition>
 
@@ -165,6 +198,56 @@ const huidigeUitdaging = computed(
   border-radius: 1rem;
 }
 
+.sound {
+  position: absolute;
+  z-index: 4;
+  top: clamp(0.5rem, 3vh, 2rem);
+  right: clamp(1rem, 2.5vw, 3rem);
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+  min-height: 44px;
+  padding: 0.5rem 0.75rem;
+  background: #100e10e6;
+  color: #fff;
+  border: 1px solid #ffffff70;
+  font: bold 0.75rem Arial, sans-serif;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.sound kbd {
+  padding: 0.15rem 0.3rem;
+  border: 1px solid #ffffff80;
+  font: inherit;
+}
+
+.sound:hover,
+.sound:focus-visible {
+  background: #ce1141;
+  border-color: #fff;
+}
+
+@media (max-width: 899px) {
+  .sound {
+    top: 0.5rem;
+  }
+
+  .sound span {
+    display: none;
+  }
+}
+
+@media (max-height: 520px) {
+  .sound {
+    top: 0.35rem;
+    min-height: 36px;
+    padding: 0.35rem 0.5rem;
+  }
+}
+
 /* Uitleg over de besturing (#49), bovenaan in het midden */
 .besturing {
   position: absolute;
@@ -181,7 +264,25 @@ const huidigeUitdaging = computed(
   font-size: 0.85rem;
   font-weight: bold;
   letter-spacing: 0.08em;
-  white-space: nowrap;
+  width: max-content;
+  max-width: calc(100% - 24rem);
+  text-align: center;
+  line-height: 1.4;
+}
+
+@media (max-width: 899px) {
+  .besturing {
+    top: 0.5rem;
+    max-width: calc(100% - 12rem);
+    font-size: 0.75rem;
+  }
+}
+
+@media (max-width: 520px) {
+  .besturing {
+    top: 3.75rem;
+    max-width: 95%;
+  }
 }
 
 /* Richtpunt (#49): een klein wit rondje in het midden van het scherm */
