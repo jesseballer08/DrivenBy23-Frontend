@@ -24,9 +24,12 @@ import { years } from '../data/years.js';
 import { pause } from '../data/pause.js';
 import { experienceStarted } from '../state/experience.js';
 import StartScreen from './StartScreen.vue';
+import FinalCelebration from './FinalCelebration.vue';
 import MomentChoice from './MomentChoice.vue';
 
-const inVerhaal = computed(() => experienceStarted.value && !afsluitingActief.value);
+const inVerhaal = computed(() =>
+  experienceStarted.value && !eindstandZichtbaar.value && !afsluitingActief.value
+);
 
 function handleSoundKey(event) {
   if (!experienceStarted.value || event.key.toLowerCase() !== 'm') return;
@@ -114,9 +117,10 @@ const huidigeUitdaging = computed(
     </div>
   </Transition>
 
-  <!-- Onderaan staat altijd maar één ding, afhankelijk van waar de bezoeker is.
-       Pas zichtbaar als het startscherm weg is. -->
-  <Transition name="fade" mode="out-in">
+  <!-- De bestaande eindstand bepaalt wanneer de viering begint en eindigt. -->
+  <FinalCelebration v-if="eindstandZichtbaar" :uitdaging="huidigeUitdaging" />
+
+  <Transition v-else name="fade" mode="out-in">
     <template v-if="inVerhaal">
       <!-- Nog geen jaar gekozen -->
       <p v-if="selectedYear === null" key="begin" class="onderaan hint">
@@ -131,10 +135,6 @@ const huidigeUitdaging = computed(
       <!-- Net na de pauze -->
       <p v-else-if="pauzeFase === 'terug'" key="terug" class="onderaan hint">
         {{ pause.nextHint }}
-      </p>
-
-      <p v-else-if="eindstandZichtbaar" key="eindstand" class="onderaan hint eindstand">
-        {{ huidigeUitdaging.klaarTitel }} · {{ huidigeUitdaging.klaarTekst }}
       </p>
 
       <!-- Houd de teller bij de Flu Game zichtbaar terwijl je naar de ring kijkt. -->
@@ -188,8 +188,7 @@ const huidigeUitdaging = computed(
   color: #fff;
 }
 
-.flu,
-.eindstand {
+.flu {
   max-width: 92vw;
   width: max-content;
   white-space: normal;

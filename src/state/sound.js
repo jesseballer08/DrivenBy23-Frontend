@@ -4,33 +4,43 @@ import { afsluitingActief, eindstandZichtbaar } from './selection.js';
 
 export const soundOn = ref(true);
 
-// Muziek en scoregeluid delen deze uitgang. Alleen de muziek vervaagt bij 87–86.
+// Muziek, scoregeluid en gejuich delen deze uitgang. Alleen de muziek vervaagt bij 87–86.
 export let soundOutput;
 let context;
 let track;
 let music;
 let scoreSound;
+let crowdCheer;
 
 const inArena = computed(() =>
   (introFading.value || experienceStarted.value) && !eindstandZichtbaar.value && !afsluitingActief.value
 );
 
-// De muziek (Courtside) en het kassageluid zijn gemaakt met OpenAI Sound voor Driven by 23.
+// De muziek (Courtside), het kassageluid en het gejuich zijn gemaakt met OpenAI Sound voor Driven by 23.
 async function loadAudio(url) {
   const response = await fetch(url);
   if (!response.ok) throw new Error(`Audio unavailable: ${url}`);
   return context.decodeAudioData(await response.arrayBuffer());
 }
 
-export function playScoreSound() {
-  // Een gemiste download of gedempt schot mag later niet alsnog klinken.
-  if (!scoreSound || !soundOn.value || context.state !== 'running') return;
+function playEffect(buffer) {
+  // Speel een gemist of gedempt effect nooit achteraf af.
+  if (!buffer || !soundOn.value || context.state !== 'running') return;
 
   // De buffer is herbruikbaar, maar elke bron kan maar één keer starten.
   const source = context.createBufferSource();
-  source.buffer = scoreSound;
+  source.buffer = buffer;
   source.connect(soundOutput);
   source.start();
+  return source;
+}
+
+export function playScoreSound() {
+  playEffect(scoreSound);
+}
+
+export function playCrowdCheer() {
+  return playEffect(crowdCheer);
 }
 
 // Roep dit rechtstreeks vanuit de klik aan, vóór de overgang naar de arena.
@@ -43,10 +53,13 @@ export async function startSound() {
       soundOutput = context.createGain();
       soundOutput.connect(context.destination);
 
-      // Laad het effect apart zodat de muziek ook zonder scoregeluid kan starten.
+      // Laad de effecten apart zodat de muziek ook zonder deze bestanden kan starten.
       loadAudio('/audio/ka-ching.wav')
         .then((buffer) => { scoreSound = buffer; })
         .catch(() => { console.warn('Scoregeluid niet beschikbaar.'); });
+      loadAudio('/audio/crowd-cheer.mp3')
+        .then((buffer) => { crowdCheer = buffer; })
+        .catch(() => { console.warn('Gejuich niet beschikbaar.'); });
     }
     await context.resume();
     if (!inArena.value || music) return;
