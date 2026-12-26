@@ -14,6 +14,7 @@ import { createCenterNumber } from './scene/centerNumber.js';
 import { createCourt } from './scene/court.js';
 import { createStands } from './scene/stands.js';
 import { createAudienceLights } from './scene/audienceLights.js';
+import { createCrowd } from './scene/crowd.js';
 import { loadAudience } from './state/audience.js';
 import { createBanners } from './scene/banners.js';
 import { createJerseys } from './scene/jerseys.js';
@@ -50,6 +51,10 @@ let introBasketball = createIntroBasketball();
 const tribune = createAudienceLights(camera);
 scene.add(tribune.groep);
 loadAudience();
+
+// Publiek op de tribunes (#79). Waar een lichtje van een fan zweeft, blijft de stoel leeg.
+const publiek = createCrowd(tribune.groep);
+scene.add(publiek.groep);
 
 // First person: muis vastzetten om rond te kijken, pijltjestoetsen om te lopen (#49)
 const firstPerson = createFirstPersonControls({ camera, domElement: renderer.domElement });
@@ -163,6 +168,7 @@ renderer.setAnimationLoop((time) => {
   if (experienceStarted.value) {
     firstPerson.update(delta * griep.loopFactor()); // trager lopen als je ziek bent (1997)
     griep.update(time); // het beeld zwaait als je ziek bent (1997)
+    publiek.update(time); // het publiek wiebelt, doet de wave en springt na het winnende schot
     renderer.render(scene, camera);
   } else {
     introBasketball.render(renderer, time);
