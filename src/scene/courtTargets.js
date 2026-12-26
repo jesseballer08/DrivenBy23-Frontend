@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { RINGEN, DRIEPUNTBOOG } from '../data/court.js';
+import { playScoreSound } from '../state/sound.js';
 import { loadBasketballModel } from './introBasketball.js';
 
-// Gedeelde onderdelen voor de schiet-opdrachten van 1992, 1993 en 1997 (#34):
+// Gedeelde onderdelen voor de schiet-opdrachten van 1992, 1993, 1997 en 1998:
 // de oplichtende driepuntlijn, de ringen om op te mikken, de bal en het schot zelf.
 
 const LIJN_Y = 0.18; // de oplichtende driepuntlijn ligt net boven de vloer
@@ -176,6 +177,8 @@ export function schietBal({ bal, camera, ringIndex, duur, valDuur, mis = false, 
       }
     } else {
       bal.visible = false;
+      // Pas bij het verlaten van het net is het schot definitief, ook tegen de klok in 1998.
+      if (!mis) playScoreSound();
       klaar();
       return;
     }
